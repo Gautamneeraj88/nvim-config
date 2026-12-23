@@ -147,6 +147,7 @@ return {
     opts = {
       ensure_installed = {
         "sql", "graphql", "proto", "terraform", "requirements",
+        "dart", "kotlin", "swift", "groovy",
       },
       textobjects = {
         select = {

@@ -30,9 +30,13 @@ map("n", "<leader>bb", "<cmd>FzfLua buffers sort_mru=true sort_lastused=true<cr>
 map("n", "<leader>bd", function() Snacks.bufdelete() end, { desc = "Delete Buffer" })
 map("n", "<leader>bo", function() Snacks.bufdelete.other() end, { desc = "Close other buffers" })
 
--- Monorepo package-scoped file search & grep (nearest package.json / go.mod / Cargo.toml / pyproject.toml)
+-- Monorepo package-scoped file search & grep (nearest package manifest)
 local function find_package_root()
-  local markers = { "package.json", "go.mod", "Cargo.toml", "pyproject.toml", ".git" }
+  local markers = {
+    "package.json", "go.mod", "Cargo.toml", "pyproject.toml",
+    "pubspec.yaml", "build.gradle.kts", "Package.swift",
+    ".git",
+  }
   return vim.fs.root(0, markers) or vim.uv.cwd()
 end
 map("n", "<leader>fp", function()
@@ -230,6 +234,7 @@ vim.schedule(function()
     { "<leader>R",  group = "Refactor / HTTP" },
     { "<leader>r",  group = "Run / HUD" },
     { "<leader>h",  group = "Harpoon" },
+    { "<leader>F",  group = "Flutter" },
     { "<leader>a",  group = "AI / Argument" },
     { "<leader>gd", group = "Diff" },
     { "<leader>y",  group = "Copy reference" },

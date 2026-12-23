@@ -98,10 +98,10 @@ return {
         fzf_opts = { ["--header-lines"] = false },
       },
       files = {
-        fd_opts = [[--color=never --type f --hidden --follow --exclude .git --exclude node_modules --exclude .next --exclude dist --exclude build --exclude .turbo --exclude vendor --exclude __pycache__ --exclude .venv --exclude target]],
+        fd_opts = [[--color=never --type f --hidden --follow --exclude .git --exclude node_modules --exclude .next --exclude dist --exclude build --exclude .turbo --exclude vendor --exclude __pycache__ --exclude .venv --exclude target --exclude .dart_tool --exclude .fvm --exclude android/.gradle --exclude ios/Pods --exclude DerivedData]],
       },
       grep = {
-        rg_opts = [[--column --line-number --no-heading --color=always --smart-case --max-columns=4096 -g '!.git' -g '!node_modules' -g '!.next' -g '!dist' -g '!build' -g '!.turbo' -g '!vendor' -g '!__pycache__' -g '!.venv' -g '!target' -e]],
+        rg_opts = [[--column --line-number --no-heading --color=always --smart-case --max-columns=4096 -g '!.git' -g '!node_modules' -g '!.next' -g '!dist' -g '!build' -g '!.turbo' -g '!vendor' -g '!__pycache__' -g '!.venv' -g '!target' -g '!.dart_tool' -g '!.fvm' -g '!android/.gradle' -g '!ios/Pods' -g '!DerivedData' -e]],
       },
     },
     keys = {

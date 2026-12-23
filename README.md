@@ -183,6 +183,7 @@ Ctrl+r         → redo
         ├── git-advanced.lua  ← Neogit (<leader>gn), Diffview (<leader>ga/<leader>gA), git-conflict, lazygit (<leader>gg)
         ├── lsp.lua           ← vtsls, gopls, basedpyright, clangd, cssls, html, bashls, diagnostics, conform
         ├── markdown.lua      ← Markdown preview, image paste, table mode
+        ├── mobile.lua        ← Flutter/Dart (flutter-tools.nvim, lazy on ft=dart) + sourcekit-lsp (Swift)
         ├── navigation.lua    ← Smart-splits (terminal+tmux aware), spider, harpoon v2, projects
         ├── neural-upgrades.lua ← v2 lazy plugins: kulala (v5.3.4 curl), quicker, tiny-glimmer, claudecode, overseer
         ├── python.lua        ← basedpyright venv detection, ruff formatter, iron.nvim (Python + bun/Node REPL)
@@ -447,6 +448,8 @@ function call, e.g. `Field(` — handled by noice, so it's a single bordered win
 <leader>fp   → Find files in current monorepo package · <leader>sp grep in package · <leader>fP projects
 <leader>gp   → GitHub PR status float (`gh pr status`, single border)
 <leader>gn   → Neogit Magit-style staging / rebase / stacked PR UI
+<leader>Fc   → Flutter Commands · <leader>Fr Run · <leader>Fl Reload · <leader>FR Restart
+<leader>Fd   → Flutter Devices (attached only) · <leader>Fe Emulators · <leader>Fo Outline · <leader>Ft Logs · <leader>Fp Preview
 <leader>fS   → Neovim Servers (`FzfLua serverlist`, pair with `:connect` / `:detach!` for SSH/Pi 5)
 <leader>Rs   → Send HTTP/LLM request (kulala.nvim, http/rest buffers)
 <leader>Ra   → Run all requests in .http file (kulala.nvim, http/rest buffers)
@@ -464,7 +467,7 @@ function call, e.g. `Field(` — handled by noice, so it's a single bordered win
 <leader>uq   → Toggle Quiet Mode (inlay hints, blame, ghost text, diagnostic virtual text)
 ```
 
-> **98 plugins total** (v4 disabled `bufferline.nvim` and removed `vim-illuminate` in favor of the live winbar, Harpoon v2, and native LSP document highlights; `change_detection.notify = false` silences reload popups; CI workflow in `.github/workflows/nvim-ci.yml`). Both **Ghostty** and **WezTerm** dark chrome are synced to `#0c0f14` / `#5ef1ff`.
+> **99 plugins total** (v4.1 added lazy-loaded `flutter-tools.nvim` for Dart/Flutter + Xcode's `sourcekit-lsp` for Swift, `dart`/`kotlin`/`swift`/`groovy` Treesitter parsers, and mobile root/ignore rules — zero non-mobile startup cost).
 
 ### Code actions
 
