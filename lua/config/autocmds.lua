@@ -61,36 +61,7 @@ vim.api.nvim_create_autocmd("FileType", {
   end,
 })
 
--- Scroll-past-EOF: when cursor is near the last line, increase scrolloff so
--- the last line stays centered with empty space below (VSCode scrollBeyondLastLine).
--- Cached per-window — only writes the option when the value actually changes,
--- avoiding redundant option assignments on every single cursor movement.
-local _scrolloff_cache = {}
-local _scrolloff_skip = {
-  ["neo-tree"] = true, ["lazy"] = true, ["mason"] = true, ["help"] = true,
-  ["aerial"] = true, ["trouble"] = true, ["qf"] = true,
-  ["oil"] = true, ["undotree"] = true,
-}
-local _scrolloff_group = vim.api.nvim_create_augroup("scroll_beyond_eof", { clear = true })
-vim.api.nvim_create_autocmd({ "CursorMoved" }, {
-  group = _scrolloff_group,
-  callback = function()
-    if _scrolloff_skip[vim.bo.filetype] then return end
-    local win    = vim.api.nvim_get_current_win()
-    local last   = vim.api.nvim_buf_line_count(0)
-    local cur    = vim.api.nvim_win_get_cursor(win)[1]
-    local height = vim.api.nvim_win_get_height(win)
-    local target = (last - cur < math.floor(height / 2)) and math.floor(height / 2) or 8
-    if _scrolloff_cache[win] ~= target then
-      _scrolloff_cache[win] = target
-      vim.opt_local.scrolloff = target
-    end
-  end,
-})
-vim.api.nvim_create_autocmd("WinClosed", {
-  group = _scrolloff_group,
-  callback = function(ev) _scrolloff_cache[tonumber(ev.match)] = nil end,
-})
+-- End-of-file centering is handled natively by opt.scrolloffpad = 1 (Neovim 0.13).
 
 -- Help gf (go to file) find TypeScript/JavaScript imports
 vim.api.nvim_create_autocmd("FileType", {

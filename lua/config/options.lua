@@ -8,6 +8,9 @@ vim.g.loaded_netrw = 1
 vim.g.loaded_netrwPlugin = 1
 
 opt.scrolloff    = 8       -- keep 8 lines visible above/below cursor
+if vim.fn.exists("+scrolloffpad") == 1 then
+  opt.scrolloffpad = 1     -- keep cursor centered even at end of file (Neovim 0.13)
+end
 opt.inccommand   = "split" -- show live substitution results in a split
 
 -- Performance
@@ -20,12 +23,16 @@ vim.lsp.log.set_level(vim.log.levels.OFF)
 opt.confirm      = true    -- ask "Save / Discard / Cancel?" on :q with unsaved changes
 opt.undofile     = true    -- persistent undo across restarts / :restart
 opt.undolevels   = 10000
-opt.wrap         = true    -- word wrap enabled by default
-opt.linebreak    = true    -- wrap at word boundaries rather than mid-word
+opt.wrap         = false   -- keep code unwrapped; prose/markdown enable wrap in autocmds.lua
+opt.linebreak    = true    -- wrap at word boundaries when wrap is enabled
 opt.breakindent  = true    -- preserve indentation on wrapped lines
+opt.shortmess:append("u")  -- silence undo/redo status echo (tiny-glimmer shows visual pulse)
 
 -- Cleaner UI
 opt.cmdheight    = 0       -- hide cmdline when not in use (noice.nvim handles messages)
+if vim.fn.exists("+messagesopt") == 1 then
+  opt.messagesopt = "wait:1500,history:500,progress:c"
+end
 opt.pumheight    = 10      -- cap autocomplete menu at 10 items
 opt.cursorline   = true    -- crisp tactical highlight on active line
 opt.winborder    = "single" -- razor-sharp HUD frames on floating windows

@@ -470,6 +470,11 @@ function call, e.g. `Field(` — handled by noice, so it's a single bordered win
 
 > **99 plugins total** (v4.1 added lazy-loaded `flutter-tools.nvim` for Dart/Flutter + Xcode's `sourcekit-lsp` for Swift, `dart`/`kotlin`/`swift`/`groovy` Treesitter parsers, and mobile root/ignore rules — zero non-mobile startup cost).
 
+### Stability Freeze & Friction Log (v4.3)
+- **Neovim 0.13 polish:** `scrolloffpad = 1` (native end-of-file centering), `shortmess+=u` (silent undo/redo echo), `messagesopt = "wait:1500,history:500,progress:c"`, `wrap = false` for code (prose/Markdown/gitcommit keep `wrap = true` + `linebreak = true`).
+- **2–3 week freeze rule:** Avoid adding plugins or speculative tweaks. Log real friction below during daily Go, Python, Next.js, and C++ work and only fix recurring items:
+  - *(none logged yet)*
+
 ### Code actions
 
 ```
