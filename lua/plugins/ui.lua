@@ -1,7 +1,7 @@
 -- Sticky context header (nvim-treesitter-context) was removed: it crashed on
 -- fast edits in TSX ("Invalid 'end_col': out of range" from its highlight copy,
--- an upstream race with no config knob) and dropbar already shows
--- file > class > function in the winbar.
+-- an upstream race with no config knob) and config/hud.lua now provides a
+-- lightweight live winbar (path ▸ symbol │ E/W).
 return {
   -- ─── LSP Progress Indicator ──────────────────────────────────────────────
   -- Shows a spinner in the bottom-right while LSP is indexing/loading
@@ -10,11 +10,16 @@ return {
     event = "LspAttach",
     opts = {
       progress = {
-        display = { render_limit = 4, done_ttl = 2 },
+        display = {
+          render_limit = 4,
+          done_ttl = 2,
+          done_icon = "◈",
+          progress_icon = { "dots" },
+        },
       },
       notification = {
         override_vim_notify = false, -- let snacks/noice handle vim.notify
-        window = { winblend = 0 },
+        window = { winblend = 0, border = "single" },
       },
     },
   },
@@ -39,23 +44,117 @@ return {
 
       opts.presets = vim.tbl_deep_extend("force", opts.presets or {}, {
         bottom_search = true,
-        command_palette = false,
+        command_palette = true,
       })
 
-      opts.cmdline = opts.cmdline or {}
-      opts.cmdline.view = "cmdline" -- classic bottom position
+      -- Tactical centered command palette + docked completion list (stays clear of tmux bar)
+      opts.cmdline = {
+        enabled = true,
+        view = "cmdline_popup",
+        format = {
+          cmdline     = { pattern = "^:", icon = "◈ ", lang = "vim" },
+          search_down = { kind = "search", pattern = "^/", icon = "⌕ ⌄ ", lang = "regex" },
+          search_up   = { kind = "search", pattern = "^%?", icon = "⌕ ⌃ ", lang = "regex" },
+          filter      = { pattern = "^:%s*!", icon = "⚡ ", lang = "bash" },
+          lua         = { pattern = { "^:%s*lua%s+", "^:%s*lua%s*=%s*", "^:%s*=%s*" }, icon = "λ ", lang = "lua" },
+          help        = { pattern = "^:%s*he?l?p?%s+", icon = "󰋖 " },
+        },
+      }
+      opts.views = vim.tbl_deep_extend("force", opts.views or {}, {
+        cmdline_popup = {
+          position = { row = 5, col = "50%" },
+          size = { width = 64, height = "auto" },
+          border = { style = "single", padding = { 0, 1 } },
+          win_options = {
+            winhighlight = "Normal:NoiceCmdlinePopup,FloatBorder:NoiceCmdlinePopupBorder,FloatTitle:NoiceCmdlinePopupTitle",
+          },
+        },
+        cmdline_popupmenu = {
+          relative = "editor",
+          position = { row = 8, col = "50%" },
+          size = { width = 64, height = "auto", max_height = 12 },
+          border = { style = "single", padding = { 0, 1 } },
+          win_options = {
+            winhighlight = "Normal:NoicePopupmenu,FloatBorder:NoicePopupmenuBorder,CursorLine:NoicePopupmenuSelected,PmenuMatch:NoicePopupmenuMatch",
+          },
+        },
+      })
+
+      opts.lsp = opts.lsp or {}
+      -- fidget.nvim already renders bottom-right LSP progress spinners;
+      -- disable noice's duplicate progress handler.
+      opts.lsp.progress = { enabled = false }
+      -- Throttle auto signature help while typing to cut wasted gopls requests.
+      opts.lsp.signature = vim.tbl_deep_extend("force", opts.lsp.signature or {}, {
+        auto_open = { throttle = 150 },
+      })
 
       return opts
     end,
   },
+
+  -- ─── Disable bufferline (winbar + Harpoon v2 + <leader>bb replace tabs) ───
+  { "akinsho/bufferline.nvim", enabled = false },
 
   -- ─── Statusline ───────────────────────────────────────────────────────────
   {
     "nvim-lualine/lualine.nvim",
     opts = function(_, opts)
       local function clock()
-        return " " .. os.date("%H:%M")
+        return "[" .. os.date("%H:%M") .. "]"
       end
+
+      local function quiet_badge()
+        return vim.g.quiet_mode and "◈ QUIET" or ""
+      end
+
+      local remote_badge = {
+        function()
+          local label = vim.env.NVIM_REMOTE_LABEL
+          if label and label ~= "" then return "◈ REMOTE:" .. label end
+          local host = vim.fn.hostname():match("^([^.]+)") or "ssh"
+          return "◈ REMOTE:" .. host
+        end,
+        cond = function()
+          local ssh = vim.env.SSH_CONNECTION
+          local lbl = vim.env.NVIM_REMOTE_LABEL
+          return (ssh ~= nil and ssh ~= "") or (lbl ~= nil and lbl ~= "")
+        end,
+        color = { fg = "#0c0f14", bg = "#ff5ef1", gui = "bold" },
+      }
+
+      local function watch_badge()
+        local hud = package.loaded["config.hud"]
+        if hud and hud.watch_buf and vim.api.nvim_buf_is_valid(hud.watch_buf) then
+          return "◉ WATCH"
+        end
+        return ""
+      end
+
+      -- Show active LSP client(s) attached to the current buffer
+      local function lsp_clients()
+        local clients = vim.lsp.get_clients({ bufnr = 0 })
+        if #clients == 0 then return "" end
+        local names = {}
+        for _, c in ipairs(clients) do
+          if c.name ~= "copilot" then
+            names[#names + 1] = c.name
+          end
+        end
+        if #names == 0 then return "" end
+        return "󰒋 " .. table.concat(names, ",")
+      end
+
+      local mode_map = {
+        ["NORMAL"]   = "◈ NORM",
+        ["INSERT"]   = "▸ EDIT",
+        ["VISUAL"]   = "▣ VIS",
+        ["V-LINE"]   = "▣ V-LN",
+        ["V-BLOCK"]  = "▣ V-BK",
+        ["COMMAND"]  = "⌘ CMD",
+        ["REPLACE"]  = "◆ REPL",
+        ["TERMINAL"] = "⚡ TERM",
+      }
 
       -- Show active Python venv name in statusline (only for Python files)
       local function venv()
@@ -70,6 +169,7 @@ return {
       local _cc = {}
       local function conflicts()
         local buf  = vim.api.nvim_get_current_buf()
+        if vim.b[buf].bigfile or vim.api.nvim_buf_line_count(buf) > 5000 then return "" end
         local tick = vim.api.nvim_buf_get_changedtick(buf)
         if not _cc[buf] or _cc[buf].tick ~= tick then
           local n = 0
@@ -81,8 +181,17 @@ return {
         return _cc[buf].n > 0 and (" ⚡" .. _cc[buf].n) or ""
       end
 
+      opts.options = vim.tbl_deep_extend("force", opts.options or {}, {
+        theme = "auto",
+        section_separators = { left = "", right = "" },
+        component_separators = { left = "│", right = "│" },
+      })
+
       opts.sections = opts.sections or {}
-      opts.sections.lualine_x = vim.list_extend(opts.sections.lualine_x or {}, { conflicts, venv })
+      opts.sections.lualine_a = {
+        { "mode", fmt = function(m) return mode_map[m] or m end },
+      }
+      opts.sections.lualine_x = vim.list_extend(opts.sections.lualine_x or {}, { remote_badge, watch_badge, quiet_badge, lsp_clients, conflicts, venv })
       opts.sections.lualine_z = { "location", clock }
 
       return opts
@@ -90,14 +199,19 @@ return {
   },
 
   -- ─── Code Action Lightbulb ────────────────────────────────────────────────
-  -- Shows 󰌶 in the sign column when LSP code actions are available on this line
+  -- Shows 󰌶 in the sign column when LSP code actions are available on this line.
+  -- Normal mode only (CursorHold, not CursorHoldI) so typing doesn't spam
+  -- textDocument/codeAction requests (e.g. gopls allImportsFixes) every 200ms.
   {
     "kosayoda/nvim-lightbulb",
     event = "LspAttach",
     opts = {
-      autocmd  = { enabled = true },
+      autocmd  = { enabled = true, events = { "CursorHold" }, updatetime = -1 },
       sign     = { enabled = true, text = "󰌶" },
       virtual_text = { enabled = false },
+      ignore = {
+        ft = { "neo-tree", "aerial", "oil", "trouble", "qf", "help", "man" },
+      },
     },
   },
 

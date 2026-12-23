@@ -31,6 +31,9 @@ require("lazy").setup({
     { import = "lazyvim.plugins.extras.lang.python" },
     { import = "lazyvim.plugins.extras.lang.go" },
     { import = "lazyvim.plugins.extras.lang.json" },
+    { import = "lazyvim.plugins.extras.lang.clangd" }, -- C / C++ (clangd: LSP + inlay hints)
+    { import = "lazyvim.plugins.extras.lang.rust" },   -- Rust (rustaceanvim + crates.nvim); needs rustup installed
+    { import = "lazyvim.plugins.extras.linting.eslint" }, -- ESLint LSP for Next.js / Node / Express projects
 
     -- Web / devops stacks (LSP + treesitter + formatting wired by these extras)
     { import = "lazyvim.plugins.extras.lang.tailwind" }, -- Tailwind CSS: class completion + sorting
@@ -41,6 +44,10 @@ require("lazy").setup({
 
     -- Markdown support (rendering, LSP, formatting)
     { import = "lazyvim.plugins.extras.lang.markdown" },
+
+    -- Debugging (nvim-dap + dap-ui) and test runner (neotest; adapters come from the lang extras)
+    { import = "lazyvim.plugins.extras.dap.core" },
+    { import = "lazyvim.plugins.extras.test.core" },
 
     -- Code outline panel (aerial)
     { import = "lazyvim.plugins.extras.editor.aerial" },
@@ -64,8 +71,9 @@ require("lazy").setup({
     { "folke/flash.nvim",      enabled = false }, -- not used; keep nav simple
   },
   defaults = { lazy = true, version = false },
-  install = { colorscheme = { "catppuccin", "tokyonight", "rose-pine", "kanagawa" } },
+  install = { colorscheme = { "cyberdream", "tokyonight", "catppuccin", "rose-pine", "kanagawa" } },
   checker = { enabled = true, notify = false, frequency = 86400 }, -- check once per day, not every launch
+  change_detection = { enabled = true, notify = false }, -- use :restart (ZR) instead of live reload popups
   performance = {
     rtp = {
       disabled_plugins = { "gzip", "tarPlugin", "tohtml", "tutor", "zipPlugin" },
