@@ -73,6 +73,7 @@ require("lazy").setup({
   defaults = { lazy = true, version = false },
   install = { colorscheme = { "cyberdream", "tokyonight", "catppuccin", "rose-pine", "kanagawa" } },
   checker = { enabled = true, notify = false, frequency = 86400 }, -- check once per day, not every launch
+  change_detection = { enabled = true, notify = false }, -- use :restart (ZR) instead of live reload popups
   performance = {
     rtp = {
       disabled_plugins = { "gzip", "tarPlugin", "tohtml", "tutor", "zipPlugin" },

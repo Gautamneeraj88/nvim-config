@@ -44,29 +44,6 @@ return {
     },
   },
 
-  -- ─── Illuminate — highlight all references to word/symbol under cursor ──────────
-  -- When your cursor sits on a variable or function, all other occurrences in the
-  -- file are subtly underlined. Uses LSP when available, falls back to treesitter.
-  -- <leader>uR toggles it if you need a clean view temporarily.
-  {
-    "RRethy/vim-illuminate",
-    event = "BufReadPost",
-    opts = {
-      delay    = 200,
-      providers = { "lsp", "treesitter", "regex" },
-      large_file_cutoff   = 2000,
-      large_file_overrides = { providers = { "lsp" } }, -- regex is too slow on big files
-      filetypes_denylist = {
-        "neo-tree", "aerial", "lazy", "mason", "trouble", "qf",
-        "dap-repl", "dapui_scopes", "dapui_breakpoints",
-        "dapui_stacks", "dapui_watches", "dapui_console",
-      },
-    },
-    config = function(_, opts)
-      require("illuminate").configure(opts)
-    end,
-    keys = {
-      { "<leader>uR", function() require("illuminate").toggle() end, desc = "Toggle Illuminate" },
-    },
-  },
+  -- vim-illuminate was removed in v4: Neovim 0.13 native LSP document
+  -- highlights cover symbol occurrences without duplicate autocmd overhead.
 }

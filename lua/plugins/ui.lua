@@ -93,6 +93,9 @@ return {
     end,
   },
 
+  -- ─── Disable bufferline (winbar + Harpoon v2 + <leader>bb replace tabs) ───
+  { "akinsho/bufferline.nvim", enabled = false },
+
   -- ─── Statusline ───────────────────────────────────────────────────────────
   {
     "nvim-lualine/lualine.nvim",

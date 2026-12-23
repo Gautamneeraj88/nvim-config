@@ -25,15 +25,33 @@ map("v", ">", ">gv", { desc = "Indent right" })
 -- Select all
 map("n", "<leader>A", "gg<S-v>G", { desc = "Select all" })
 
--- Close all buffers except current (Snacks handles modified buffers and adjacent switching)
-map("n", "<leader>bo", function()
-  local current = vim.api.nvim_get_current_buf()
-  for _, buf in ipairs(vim.api.nvim_list_bufs()) do
-    if buf ~= current and vim.bo[buf].buflisted then
-      Snacks.bufdelete(buf)
-    end
+-- Core 3-key buffer workflow (replaces 12+ tab-management binds)
+map("n", "<leader>bb", "<cmd>FzfLua buffers sort_mru=true sort_lastused=true<cr>", { desc = "Buffers (MRU)" })
+map("n", "<leader>bd", function() Snacks.bufdelete() end, { desc = "Delete Buffer" })
+map("n", "<leader>bo", function() Snacks.bufdelete.other() end, { desc = "Close other buffers" })
+
+-- Monorepo package-scoped file search & grep (nearest package.json / go.mod / Cargo.toml / pyproject.toml)
+local function find_package_root()
+  local markers = { "package.json", "go.mod", "Cargo.toml", "pyproject.toml", ".git" }
+  return vim.fs.root(0, markers) or vim.uv.cwd()
+end
+map("n", "<leader>fp", function()
+  require("fzf-lua").files({ cwd = find_package_root() })
+end, { desc = "Find Files (Current Package)" })
+map("n", "<leader>sp", function()
+  require("fzf-lua").live_grep({ cwd = find_package_root() })
+end, { desc = "Grep (Current Package)" })
+
+-- Stacked PR / GitHub status float
+map("n", "<leader>gp", function()
+  if vim.fn.executable("gh") ~= 1 then
+    vim.notify("gh CLI not installed", vim.log.levels.WARN)
+    return
   end
-end, { desc = "Close other buffers" })
+  Snacks.terminal("gh pr status", {
+    win = { position = "float", border = "single", width = 0.82, height = 0.72, title = " ◈ GITHUB PR STATUS ", title_pos = "center" },
+  })
+end, { desc = "GitHub PR Status" })
 
 -- ─── Navigation ──────────────────────────────────────────────────────────────
 
@@ -209,9 +227,10 @@ vim.schedule(function()
   if not ok then return end
   wk.add({
     { "<leader>T",  group = "Terminal" },
-    { "<leader>R",  group = "Refactor" },
+    { "<leader>R",  group = "Refactor / HTTP" },
     { "<leader>r",  group = "Run / HUD" },
-    { "<leader>a",  group = "Argument" },
+    { "<leader>h",  group = "Harpoon" },
+    { "<leader>a",  group = "AI / Argument" },
     { "<leader>gd", group = "Diff" },
     { "<leader>y",  group = "Copy reference" },
   })

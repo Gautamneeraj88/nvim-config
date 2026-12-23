@@ -191,7 +191,7 @@ Ctrl+r         → redo
         ├── ui-extras.lua     ← Colorizer (inline hex/rgb), package-info (package.json only)
         ├── ui.lua            ← Edgy panels, fidget LSP progress, cyber lualine, lightbulb, noice command palette
         ├── undotree.lua      ← Visual undo timeline (<leader>uu)
-        └── visuals.lua       ← Rainbow delimiters, virt-column, illuminate (cursor word)
+        └── visuals.lua       ← Rainbow delimiters (vim blacklisted), virt-column (native LSP doc highlights)
 ```
 
 ### LazyVim extras active (`lua/config/lazy.lua`)
@@ -442,6 +442,10 @@ function call, e.g. `Field(` — handled by noice, so it's a single bordered win
 <leader>rs   → System Command Deck telemetry modal (instant async Docker + Ollama + venv + .env)
 <leader>rm   → Mission Menu quick command launcher (includes native multicursor cheat sheet)
 <leader>ro   → Toggle live tactical winbar (path ▸ symbol │ E/W)
+<leader>bb   → Buffers (MRU via fzf-lua) · <leader>bd delete · <leader>bo close others
+<leader>ha   → Pin file to Harpoon v2 · <leader>hh menu (single border) · <leader>1–4 jump
+<leader>fp   → Find files in current monorepo package · <leader>sp grep in package · <leader>fP projects
+<leader>gp   → GitHub PR status float (`gh pr status`, single border)
 <leader>gn   → Neogit Magit-style staging / rebase / stacked PR UI
 <leader>fS   → Neovim Servers (`FzfLua serverlist`, pair with `:connect` / `:detach!` for SSH/Pi 5)
 <leader>Rs   → Send HTTP/LLM request (kulala.nvim, http/rest buffers)
@@ -460,7 +464,7 @@ function call, e.g. `Field(` — handled by noice, so it's a single bordered win
 <leader>uq   → Toggle Quiet Mode (inlay hints, blame, ghost text, diagnostic virtual text)
 ```
 
-> **100 plugins total** (removed legacy `vim-visual-multi` in favor of Neovim 0.13 native multicursor: `Q` toggle, `zq{motion}`, `]C`/`[C`, `u` atomic undo; added `NeogitOrg/neogit`). Ghostty chrome synced to `#0c0f14` / `#5ef1ff`.
+> **98 plugins total** (v4 disabled `bufferline.nvim` and removed `vim-illuminate` in favor of the live winbar, Harpoon v2, and native LSP document highlights; `change_detection.notify = false` silences reload popups; CI workflow in `.github/workflows/nvim-ci.yml`). Both **Ghostty** and **WezTerm** dark chrome are synced to `#0c0f14` / `#5ef1ff`.
 
 ### Code actions
 
