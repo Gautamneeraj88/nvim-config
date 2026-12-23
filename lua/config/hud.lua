@@ -542,44 +542,70 @@ function M.open_http_scratch()
   vim.notify("HTTP Scratch Deck ready (<leader>Rs to send request)", vim.log.levels.INFO)
 end
 
--- ─── Stack Telemetry (Docker + Ollama + dotenv, non-blocking fallback) ───────
-local function get_stack_telemetry()
+-- ─── Stack Telemetry (Async Docker + Ollama + dotenv, zero UI blocking) ───────
+local function fetch_stack_telemetry_async(on_done)
   local dotenv_ok, dotenv = pcall(require, "config.dotenv")
-  local env_count = (dotenv_ok and dotenv.count) or 0
+  local results = {
+    env_count = (dotenv_ok and dotenv.count) or 0,
+    docker = vim.fn.executable("docker") == 1 and "checking..." or "n/a",
+    ollama = vim.fn.executable("ollama") == 1 and "checking..." or "n/a",
+  }
 
-  local docker_str = "n/a"
-  if vim.fn.executable("docker") == 1 then
-    local res = vim.system({ "sh", "-c", "docker ps -q 2>/dev/null | wc -l" }, { text = true }):wait()
-    local n = vim.trim(res.stdout or "")
-    docker_str = (res.code == 0 and n ~= "") and (n .. " running") or "0 (daemon idle)"
-  end
-
-  local ollama_str = "n/a"
-  if vim.fn.executable("ollama") == 1 then
-    local res = vim.system({ "sh", "-c", "ollama ps 2>/dev/null | tail -n +2" }, { text = true }):wait()
-    local out = vim.trim(res.stdout or "")
-    if res.code == 0 and out ~= "" then
-      local names = {}
-      for line in out:gmatch("[^\n]+") do
-        local m = line:match("^(%S+)")
-        if m then names[#names + 1] = m end
-      end
-      ollama_str = #names > 0 and table.concat(names, ", ") or "idle"
-    else
-      ollama_str = "idle"
+  local pending = 0
+  local function finish()
+    pending = pending - 1
+    if pending == 0 then
+      vim.schedule(function()
+        on_done(results)
+      end)
     end
   end
 
-  return {
-    env_count = env_count,
-    docker = docker_str,
-    ollama = ollama_str,
-  }
+  if vim.fn.executable("docker") == 1 then
+    pending = pending + 1
+    vim.system({ "docker", "ps", "-q" }, { text = true }, function(obj)
+      if obj.code == 0 and obj.stdout then
+        local lines = vim.split(vim.trim(obj.stdout), "\n", { trimempty = true })
+        results.docker = tostring(#lines) .. " running"
+      else
+        results.docker = "0 (daemon idle)"
+      end
+      finish()
+    end)
+  end
+
+  if vim.fn.executable("ollama") == 1 then
+    pending = pending + 1
+    vim.system({ "ollama", "ps" }, { text = true }, function(obj)
+      if obj.code == 0 and obj.stdout then
+        local lines = vim.split(vim.trim(obj.stdout), "\n", { trimempty = true })
+        if #lines > 1 then
+          local names = {}
+          for i = 2, #lines do
+            local m = lines[i]:match("^(%S+)")
+            if m then names[#names + 1] = m end
+          end
+          results.ollama = #names > 0 and table.concat(names, ", ") or (tostring(#lines - 1) .. " active")
+        else
+          results.ollama = "idle"
+        end
+      else
+        results.ollama = "offline"
+      end
+      finish()
+    end)
+  end
+
+  if pending == 0 then
+    vim.schedule(function()
+      on_done(results)
+    end)
+  end
 end
 
 -- ─── System Command Deck Modal (:SysInfo / <leader>rs) ──────────────────────
-local function build_sysinfo_lines()
-  local buf = vim.api.nvim_get_current_buf()
+local function build_sysinfo_lines(source_buf, stack_override)
+  local buf = (source_buf and vim.api.nvim_buf_is_valid(source_buf)) and source_buf or vim.api.nvim_get_current_buf()
   local root = project_root(buf)
   local proj = vim.fn.fnamemodify(root, ":t")
   local nv = vim.version()
@@ -656,7 +682,12 @@ local function build_sysinfo_lines()
   end
   local venv = os.getenv("VIRTUAL_ENV") or os.getenv("CONDA_PREFIX")
   local venv_name = venv and vim.fn.fnamemodify(venv, ":t") or "none"
-  local stack = get_stack_telemetry()
+  local dotenv_ok, dotenv = pcall(require, "config.dotenv")
+  local stack = stack_override or {
+    env_count = (dotenv_ok and dotenv.count) or 0,
+    docker = vim.fn.executable("docker") == 1 and "checking..." or "n/a",
+    ollama = vim.fn.executable("ollama") == 1 and "checking..." or "n/a",
+  }
   local ai_tools = {}
   for _, t in ipairs({ "uv", "ollama", "docker", "lazydocker", "mongosh" }) do
     if vim.fn.executable(t) == 1 then ai_tools[#ai_tools + 1] = t .. ":ok" end
@@ -744,7 +775,7 @@ end
 
 function M.sysinfo()
   local source_buf = vim.api.nvim_get_current_buf()
-  local lines = build_sysinfo_lines()
+  local lines = build_sysinfo_lines(source_buf)
   local buf = vim.api.nvim_create_buf(false, true)
   vim.bo[buf].buftype = "nofile"
   vim.bo[buf].bufhidden = "wipe"
@@ -768,26 +799,36 @@ function M.sysinfo()
   })
   vim.wo[win].winhl = "Normal:Normal,FloatBorder:FloatBorder,FloatTitle:FloatTitle"
 
-  local function close()
-    if vim.api.nvim_win_is_valid(win) then
-      vim.api.nvim_win_close(win, true)
-    end
-  end
-
-  local function refresh()
+  local function render(stack_override)
     if not vim.api.nvim_buf_is_valid(buf) then return end
-    local updated = vim.api.nvim_buf_is_valid(source_buf)
-      and vim.api.nvim_buf_call(source_buf, build_sysinfo_lines)
-      or build_sysinfo_lines()
+    local updated = build_sysinfo_lines(source_buf, stack_override)
     vim.bo[buf].modifiable = true
     vim.api.nvim_buf_set_lines(buf, 0, -1, false, updated)
     highlight_sysinfo(buf, updated)
     vim.bo[buf].modifiable = false
   end
 
+  local function refresh()
+    render()
+    fetch_stack_telemetry_async(function(stack)
+      render(stack)
+    end)
+  end
+
+  local function close()
+    if vim.api.nvim_win_is_valid(win) then
+      vim.api.nvim_win_close(win, true)
+    end
+  end
+
   vim.keymap.set("n", "q", close, { buffer = buf, nowait = true, silent = true })
   vim.keymap.set("n", "<Esc>", close, { buffer = buf, nowait = true, silent = true })
   vim.keymap.set("n", "r", refresh, { buffer = buf, nowait = true, silent = true })
+
+  -- Populate Docker & Ollama telemetry asynchronously (never blocks modal open)
+  fetch_stack_telemetry_async(function(stack)
+    render(stack)
+  end)
 end
 
 -- ─── Mission Menu / Quick Launcher (<leader>rm / :MissionMenu) ───────────────
@@ -812,6 +853,11 @@ function M.menu()
     { label = "▸ Toggle Scratchpad       (<leader>.)",  run = function() Snacks.scratch() end },
     { label = "▸ Restart LSP             (<leader>cL)", run = function() if M.restart_lsp then M.restart_lsp() end end },
     { label = "▸ Review Git Diff         (<leader>ga)", run = function() vim.cmd("DiffviewOpen") end },
+    { label = "▸ Neogit Staging/Rebase   (<leader>gn)", run = function() vim.cmd("Neogit") end },
+    { label = "▸ Neovim Servers (remote) (<leader>fS)", run = function() vim.cmd("FzfLua serverlist") end },
+    { label = "▸ Multicursor Cheat Sheet (:help multicursor)", run = function()
+      vim.notify("Native 0.13 Multicursor: Q toggle · zq{motion} place · ]C/[C jump · u atomic undo", vim.log.levels.INFO)
+    end },
     { label = "▸ Search TODOs            (<leader>ft)", run = function() require("todo-comments.fzf").todo() end },
   }
   vim.ui.select(actions, {

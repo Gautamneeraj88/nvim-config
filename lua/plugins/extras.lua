@@ -2,7 +2,6 @@ return {
 
   -- ─── Yank History — cycle through past yanks after pasting ───────────────────
   -- Press p to paste, then <M-p>/<M-n> to cycle through yank ring
-  -- (<C-n>/<C-p> moved to Alt to avoid conflict with vim-visual-multi)
   {
     "gbprod/yanky.nvim",
     dependencies = { "kkharji/sqlite.lua" }, -- persistent ring across sessions
@@ -12,49 +11,17 @@ return {
       highlight = { on_put = true, on_yank = false },  -- on_put: yanky handles it (Snacks only fires TextYankPost = yank, not put)
     },
     keys = {
-      -- Fall through to native p/P when vim-visual-multi is active —
-      -- VM manages its own put handler and breaks if yanky intercepts it.
-      { "p", function()
-          if vim.b.VM_Selection ~= nil then return "p" end
-          return "<Plug>(YankyPutAfter)"
-        end, expr = true, mode = { "n", "x" }, desc = "Put after" },
-      { "P", function()
-          if vim.b.VM_Selection ~= nil then return "P" end
-          return "<Plug>(YankyPutBefore)"
-        end, expr = true, mode = { "n", "x" }, desc = "Put before" },
+      { "p",          "<Plug>(YankyPutAfter)",      mode = { "n", "x" }, desc = "Put after" },
+      { "P",          "<Plug>(YankyPutBefore)",     mode = { "n", "x" }, desc = "Put before" },
       { "<M-p>",      "<Plug>(YankyCycleForward)",  desc = "Cycle yank forward" },
       { "<M-n>",      "<Plug>(YankyCycleBackward)", desc = "Cycle yank backward" },
       { "<leader>fy", "<cmd>YankyRingHistory<cr>",  desc = "Yank History" },
     },
   },
 
-  -- ─── Multi-cursor (VS Code Ctrl+D style) ─────────────────────────────────────
-  -- <C-n>     select word under cursor, then keep pressing to select next match
-  -- <C-Down>  add a cursor on the line below
-  -- <C-Up>    add a cursor on the line above
-  -- After selecting cursors: type normally — all cursors edit simultaneously
-  -- \\        VM leader — prefix for extra commands (\\A = select all matches)
-  {
-    "mg979/vim-visual-multi",
-    event = "VeryLazy",
-    init = function()
-      vim.g.VM_leader = "\\"
-      vim.g.VM_maps = {
-        -- Keep <C-n> as the primary select-next key (VS Code Ctrl+D equivalent)
-        ["Find Under"]         = "<C-n>",
-        ["Find Subword Under"] = "<C-n>",
-        -- Add cursors vertically with Ctrl+arrow (free in our config)
-        ["Select Cursor Down"] = "<C-Down>",
-        ["Select Cursor Up"]   = "<C-Up>",
-        -- Skip current match and jump to next
-        ["Skip Region"]        = "<C-x>",
-        -- Remove last added cursor
-        ["Remove Region"]      = "<C-q>",
-      }
-      -- Don't remap <C-h/j/k/l> — those belong to smart-splits navigation
-      vim.g.VM_add_cursor_at_pos_no_mappings = 1
-    end,
-  },
+  -- Multi-cursor uses Neovim 0.13 native built-in (:help multicursor):
+  --   Q toggle cursor · zq{motion} place cursors · ]C / [C jump · u atomic undo
+  -- vim-visual-multi was removed to eliminate keymap conflicts and legacy Vimscript.
 
   -- ─── Better Quickfix — fzf preview inside quickfix list ──────────────────────
   {

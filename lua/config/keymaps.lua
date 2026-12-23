@@ -198,6 +198,9 @@ map("n", "<leader>rm", function() require("config.hud").menu() end,           { 
 map("n", "<leader>rs", function() require("config.hud").sysinfo() end,        { desc = "System Command Deck" })
 map("n", "<leader>ro", function() require("config.hud").toggle_winbar() end,  { desc = "Toggle tactical winbar" })
 
+-- ─── Native Remote Session Discovery (:connect / :detach!) ───────────────────
+map("n", "<leader>fS", "<cmd>FzfLua serverlist<cr>", { desc = "Neovim Servers (remote/local)" })
+
 -- ─── Which-key group labels ───────────────────────────────────────────────────
 -- Labels for custom <leader> prefixes so they show up named in the which-key popup.
 -- LazyVim already registers labels for its own groups (f, b, c, g, q, s, u, w, x…).

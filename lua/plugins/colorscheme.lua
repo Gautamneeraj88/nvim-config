@@ -76,8 +76,9 @@ return {
           CurSearch              = { fg = "#0c0f14", bg = c.cyan, bold = true },
           IncSearch              = { fg = "#0c0f14", bg = c.magenta, bold = true },
           Search                 = { fg = c.cyan, bg = "#1d3247" },
-          MatchParen             = { fg = c.magenta, bold = true, underline = true },
-          SnacksYank             = { bg = "#2c1e4a", fg = "#ffffff" },
+          MatchParen              = { fg = c.magenta, bold = true, underline = true },
+          MCursor                 = { fg = "#0c0f14", bg = c.magenta, bold = true },
+          SnacksYank              = { bg = "#2c1e4a", fg = "#ffffff" },
         }
       end,
     },

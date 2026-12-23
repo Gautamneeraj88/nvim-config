@@ -179,9 +179,8 @@ Ctrl+r         → redo
         │                        ts-error-translator, blink.cmp ghost text, mini.surround, treesj
         ├── colorscheme.lua   ← cyberdream (default HUD) + tokyonight, catppuccin, rose-pine, kanagawa, oxocarbon
         ├── editor.lua        ← Neoconf, todo-comments, gitsigns, neo-tree, oil, snacks HUD dashboard
-        ├── extras.lua        ← Yanky, vim-visual-multi, nvim-bqf, persistence, marks
-        ├── git-advanced.lua  ← Diffview (+ <leader>ga review / <leader>gA accept), git-conflict,
-        │                        lazygit (snacks)
+        ├── extras.lua        ← Yanky, nvim-bqf, persistence, marks (multicursor is native 0.13)
+        ├── git-advanced.lua  ← Neogit (<leader>gn), Diffview (<leader>ga/<leader>gA), git-conflict, lazygit (<leader>gg)
         ├── lsp.lua           ← vtsls, gopls, basedpyright, clangd, cssls, html, bashls, diagnostics, conform
         ├── markdown.lua      ← Markdown preview, image paste, table mode
         ├── navigation.lua    ← Smart-splits (terminal+tmux aware), spider, harpoon v2, projects
@@ -440,9 +439,11 @@ function call, e.g. `Field(` — handled by noice, so it's a single bordered win
 <leader>rH   → Open scratch.http with FastAPI + Ollama template (kulala v5.3.4)
 <leader>rt   → Toggle Overseer async task deck
 <leader>rT   → Run Overseer task
-<leader>rs   → System Command Deck telemetry modal (host, runtimes, venv, .env, Docker, Ollama, LSP, diags)
-<leader>rm   → Mission Menu quick command launcher
+<leader>rs   → System Command Deck telemetry modal (instant async Docker + Ollama + venv + .env)
+<leader>rm   → Mission Menu quick command launcher (includes native multicursor cheat sheet)
 <leader>ro   → Toggle live tactical winbar (path ▸ symbol │ E/W)
+<leader>gn   → Neogit Magit-style staging / rebase / stacked PR UI
+<leader>fS   → Neovim Servers (`FzfLua serverlist`, pair with `:connect` / `:detach!` for SSH/Pi 5)
 <leader>Rs   → Send HTTP/LLM request (kulala.nvim, http/rest buffers)
 <leader>Ra   → Run all requests in .http file (kulala.nvim, http/rest buffers)
 <leader>Rt   → Toggle response body/headers (kulala.nvim, http/rest buffers)
@@ -459,7 +460,7 @@ function call, e.g. `Field(` — handled by noice, so it's a single bordered win
 <leader>uq   → Toggle Quiet Mode (inlay hints, blame, ghost text, diagnostic virtual text)
 ```
 
-> **100 plugins total** (95 base + 5 lazy-loaded v2 upgrades in `lua/plugins/neural-upgrades.lua`).
+> **100 plugins total** (removed legacy `vim-visual-multi` in favor of Neovim 0.13 native multicursor: `Q` toggle, `zq{motion}`, `]C`/`[C`, `u` atomic undo; added `NeogitOrg/neogit`). Ghostty chrome synced to `#0c0f14` / `#5ef1ff`.
 
 ### Code actions
 
