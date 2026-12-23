@@ -108,6 +108,21 @@ return {
         return vim.g.quiet_mode and "◈ QUIET" or ""
       end
 
+      local remote_badge = {
+        function()
+          local label = vim.env.NVIM_REMOTE_LABEL
+          if label and label ~= "" then return "◈ REMOTE:" .. label end
+          local host = vim.fn.hostname():match("^([^.]+)") or "ssh"
+          return "◈ REMOTE:" .. host
+        end,
+        cond = function()
+          local ssh = vim.env.SSH_CONNECTION
+          local lbl = vim.env.NVIM_REMOTE_LABEL
+          return (ssh ~= nil and ssh ~= "") or (lbl ~= nil and lbl ~= "")
+        end,
+        color = { fg = "#0c0f14", bg = "#ff5ef1", gui = "bold" },
+      }
+
       local function watch_badge()
         local hud = package.loaded["config.hud"]
         if hud and hud.watch_buf and vim.api.nvim_buf_is_valid(hud.watch_buf) then
@@ -176,7 +191,7 @@ return {
       opts.sections.lualine_a = {
         { "mode", fmt = function(m) return mode_map[m] or m end },
       }
-      opts.sections.lualine_x = vim.list_extend(opts.sections.lualine_x or {}, { watch_badge, quiet_badge, lsp_clients, conflicts, venv })
+      opts.sections.lualine_x = vim.list_extend(opts.sections.lualine_x or {}, { remote_badge, watch_badge, quiet_badge, lsp_clients, conflicts, venv })
       opts.sections.lualine_z = { "location", clock }
 
       return opts

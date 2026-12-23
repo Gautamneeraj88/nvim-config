@@ -293,20 +293,26 @@ return {
 
   -- Shell + CSS linting (Go uses gopls + staticcheck; golangci-lint only runs
   -- when a project explicitly has a .golangci.* config file).
+  -- Over SSH, skip heavy external linters and rely on active LSP diagnostics.
   {
     "mfussenegger/nvim-lint",
     optional = true,
-    opts = {
-      -- Skip InsertLeave so linters don't fire on half-typed code.
-      events = { "BufWritePost", "BufReadPost" },
-      linters_by_ft = {
+    opts = function(_, opts)
+      local ssh = vim.env.SSH_CONNECTION
+      local lbl = vim.env.NVIM_REMOTE_LABEL
+      local is_remote = (ssh ~= nil and ssh ~= "") or (lbl ~= nil and lbl ~= "")
+      vim.g.neural_skip_external_lint = is_remote
+
+      -- Skip InsertLeave locally; skip all auto-lint triggers over SSH.
+      opts.events = is_remote and {} or { "BufWritePost", "BufReadPost" }
+      opts.linters_by_ft = vim.tbl_deep_extend("force", opts.linters_by_ft or {}, {
         sh   = { "shellcheck" },
         bash = { "shellcheck" },
         css  = { "stylelint" },
         scss = { "stylelint" },
         fish = {}, -- fish not installed; avoids nvim-lint health warning
-      },
-      linters = {
+      })
+      opts.linters = vim.tbl_deep_extend("force", opts.linters or {}, {
         golangcilint = {
           condition = function(ctx)
             return vim.fs.find(
@@ -315,7 +321,7 @@ return {
             )[1] ~= nil
           end,
         },
-      },
-    },
+      })
+    end,
   },
 }

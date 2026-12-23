@@ -472,8 +472,10 @@ function call, e.g. `Field(` — handled by noice, so it's a single bordered win
 
 > **99 plugins total** (v4.1 added lazy-loaded `flutter-tools.nvim` for Dart/Flutter + Xcode's `sourcekit-lsp` for Swift, `dart`/`kotlin`/`swift`/`groovy` Treesitter parsers, and mobile root/ignore rules — zero non-mobile startup cost).
 
-### Stability Freeze & Friction Log (v4.3)
+### Stability Freeze & Friction Log (v4.3–v4.5)
 - **Neovim 0.13 polish:** `scrolloffpad = 1` (native end-of-file centering), `shortmess+=u` (silent undo/redo echo), `messagesopt = "wait:1500,history:500,progress:c"`, `wrap = false` for code (prose/Markdown/gitcommit keep `wrap = true` + `linebreak = true`).
+- **Remote visibility & latency guard:** When `SSH_CONNECTION` (or `NVIM_REMOTE_LABEL`) is set, `lualine` shows `◈ REMOTE:<host>` in `#ff5ef1` and `nvim-lint` skips external linters (`vim.g.neural_skip_external_lint = true`), relying on active LSP diagnostics.
+- **One-command bootstrap:** Run `./bootstrap.sh` on any fresh Mac or Linux/Pi 5 host to check `nvim`/`git`/`rg`/`fd`/`jq` and restore pinned plugins from `lazy-lock.json`.
 - **2–3 week freeze rule:** Avoid adding plugins or speculative tweaks. Log real friction below during daily Go, Python, Next.js, and C++ work and only fix recurring items:
   - *(none logged yet)*
 
