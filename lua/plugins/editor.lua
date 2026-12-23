@@ -49,26 +49,8 @@ return {
     },
   },
 
-  -- ─── Diagnostics — inline text only on cursor line, full float via <leader>cd ─
-  {
-    "LazyVim/LazyVim",
-    opts = {
-      diagnostics = {
-        virtual_text = {
-          only_current_line = true, -- no clutter on other lines
-          source = "if_many",       -- show source when multiple (eslint vs ts)
-          spacing = 2,
-          prefix = "●",
-          format = function(d)
-            local line = d.message:match("^[^\r\n]+") or d.message
-            if #line > 90 then line = line:sub(1, 87) .. "..." end
-            return line
-          end,
-        },
-        float = { source = true }, -- border from global opt.winborder
-      },
-    },
-  },
+  -- Diagnostics config lives under neovim/nvim-lspconfig in lua/plugins/lsp.lua
+  -- (LazyVim ignores opts.diagnostics on the LazyVim/LazyVim spec).
 
   -- ─── Inline Git Blame (GitLens-style) & Hunk Navigation ───────────────────
   {
@@ -96,7 +78,7 @@ return {
     opts = function(_, opts)
       -- Use nui.nvim floating popups for create/rename input and delete confirm
       opts.use_popups_for_input = true
-      opts.popup_border_style   = "rounded"
+      opts.popup_border_style   = "single"
 
       opts.filesystem = vim.tbl_deep_extend("force", opts.filesystem or {}, {
         filtered_items = {
@@ -156,7 +138,7 @@ return {
   -- Disable snacks.explorer (neo-tree is used instead) and snacks.words
   -- (vim-illuminate already handles word highlighting with LSP+treesitter fallback)
   -- Also lower the big-file threshold — LazyVim default is 1.5MB which is too high;
-  -- at 200KB files start causing noticeable lag with treesitter + biscuits + hlargs running together
+  -- at 200KB files start causing noticeable lag with treesitter and LSP features
   {
     "folke/snacks.nvim",
     keys = {
@@ -167,37 +149,42 @@ return {
       opts.explorer = { enabled = false }
       opts.words    = { enabled = false }
       opts.profiler = { enabled = false }
-      opts.indent   = { enabled = true, char = "│", scope = { char = "│" } }
+      opts.indent   = {
+        enabled = true,
+        char = "│",
+        hl = "SnacksIndent",
+        scope = { enabled = true, char = "│", hl = "SnacksIndentScope" },
+      }
       opts.dashboard = {
         preset = {
-          header = " Neovim",  -- fallback; overridden by dynamic section below
+          header = "NEURAL.IDE // ONLINE",
           -- stylua: ignore
           keys = {
-            { icon = " ", key = "f", desc = "Find File", action = ":lua Snacks.dashboard.pick('files')" },
-            { icon = " ", key = "r", desc = "Recent Files", action = ":lua Snacks.dashboard.pick('oldfiles')" },
-            { icon = " ", key = "p", desc = "Projects", action = ":lua Snacks.picker.projects()" },
-            { icon = " ", key = "h", desc = "Harpoon", action = ":lua require('harpoon').ui:toggle_quick_menu(require('harpoon'):list())" },
-            { icon = " ", key = "g", desc = "Git Diff", action = ":DiffviewOpen" },
-            { icon = " ", key = "c", desc = "Config", action = ":e $MYVIMRC" },
-            { icon = " ", key = "q", desc = "Quit", action = ":qa" },
+            { icon = "◈ ", key = "f", desc = "Scan Files",      action = ":lua Snacks.dashboard.pick('files')" },
+            { icon = "◈ ", key = "r", desc = "Recent Logs",     action = ":lua Snacks.dashboard.pick('oldfiles')" },
+            { icon = "◈ ", key = "p", desc = "Workspaces",      action = ":lua Snacks.picker.projects()" },
+            { icon = "◈ ", key = "h", desc = "Pinned Buffers",  action = ":lua require('harpoon').ui:toggle_quick_menu(require('harpoon'):list())" },
+            { icon = "◈ ", key = "g", desc = "Diff Matrix",     action = ":DiffviewOpen" },
+            { icon = "◈ ", key = "c", desc = "System Config",   action = ":e $MYVIMRC" },
+            { icon = "◈ ", key = "q", desc = "Disconnect",      action = ":qa" },
           },
         },
         sections = {
-          -- Dynamic header: recomputes every time the dashboard renders
-          function(self)
-            local ok, result = pcall(function()
+          -- Sci-fi HUD banner with live project + branch telemetry
+          function()
+            local banner = table.concat({
+              "┌──────────────────────────────────────────────────────┐",
+              "│  ███╗   ██╗███████╗ ██████╗ ██╗   ██╗██╗███╗   ███╗  │",
+              "│  ████╗  ██║██╔════╝██╔═══██╗██║   ██║██║████╗ ████║  │",
+              "│  ██╔██╗ ██║█████╗  ██║   ██║██║   ██║██║██╔████╔██║  │",
+              "│  ██║╚██╗██║██╔══╝  ██║   ██║╚██╗ ██╔╝██║██║╚██╔╝██║  │",
+              "│  ██║ ╚████║███████╗╚██████╔╝ ╚████╔╝ ██║██║ ╚═╝ ██║  │",
+              "│  ╚═╝  ╚═══╝╚══════╝ ╚═════╝   ╚═══╝  ╚═╝╚═╝     ╚═╝  │",
+              "└──────────────────────────────────────────────────────┘",
+            }, "\n")
+            local ok, telemetry = pcall(function()
               local cwd = vim.fn.getcwd()
               local project = vim.fn.fnamemodify(cwd, ":t")
-              local markers = {
-                ["go.mod"] = " ", ["pyproject.toml"] = " ", ["setup.py"] = " ",
-                ["package.json"] = " ", ["tsconfig.json"] = " ",
-                ["Cargo.toml"] = " ", ["Makefile"] = " ", ["CMakeLists.txt"] = " ",
-                ["docker-compose.yml"] = " ", ["Dockerfile"] = " ",
-              }
-              local icon = " "
-              for m, ic in pairs(markers) do
-                if vim.fn.filereadable(cwd .. "/" .. m) == 1 then icon = ic break end
-              end
               local branch = ""
               local f = io.open(cwd .. "/.git/HEAD", "r")
               if f then
@@ -205,14 +192,16 @@ return {
                 f:close()
                 branch = head:match("ref: refs/heads/(.+)") or head:sub(1, 7)
               end
-              local header = icon .. " " .. project
-              if branch ~= "" then header = header .. "  " .. branch end
-              return header
+              local parts = { "[ NEURAL.IDE // ONLINE ]", "DIR:" .. project }
+              if branch ~= "" then parts[#parts + 1] = "GIT:" .. branch end
+              parts[#parts + 1] = os.date("%H:%M")
+              return table.concat(parts, "  ◈  ")
             end)
-            return { header = ok and result or " Neovim", padding = 2 }
+            local header = banner .. "\n\n" .. (ok and telemetry or "[ NEURAL.IDE // ONLINE ]")
+            return { header = header, align = "center", padding = 2 }
           end,
           { section = "keys", gap = 1, padding = 1 },
-          { icon = " ", title = "Recent Files", section = "recent_files", indent = 2, padding = 1 },
+          { icon = "▸ ", title = "RECENT LOGS", section = "recent_files", indent = 2, padding = 1 },
           { section = "startup" },
         },
       }
@@ -238,7 +227,7 @@ return {
       delete_to_trash = true,                 -- safer than permanent delete
       skip_confirm_for_simple_edits = true,
       view_options = { show_hidden = true },
-      float = { padding = 2, border = "rounded" },
+      float = { padding = 2, border = "single" },
       keymaps = {
         ["<CR>"] = "actions.select",
         ["-"]    = "actions.parent",

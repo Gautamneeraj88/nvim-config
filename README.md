@@ -168,27 +168,28 @@ Ctrl+r         → redo
     │   │                        (<leader>uq), which-key group labels
     │   └── autocmds.lua      ← Autocommands (live reload of external edits, inlay hints,
     │                            virt-column, filetype settings)
+    ├── dotenv.lua            ← Loads .env / .env.local into child processes (LSP/REPL/tests)
+    ├── hud.lua               ← Tactical Command Deck, code runner, watch mode, winbar,
+    │                           .env secret masking, AI context copy, jq formatter
     │
     └── plugins/
-        ├── autosave.lua      ← Auto-save on InsertLeave/BufLeave/FocusLost — pauses if the
-        │                        file was changed on disk by another program (agent-safe)
+        ├── autosave.lua      ← Auto-save on InsertLeave/TextChanged/BufLeave/FocusLost (agent-safe)
         ├── coding.lua        ← UFO folds, refactoring, autotag, neogen, tabout,
         │                        treesitter textobjects, various textobjs,
         │                        ts-error-translator, blink.cmp ghost text, mini.surround, treesj
-        ├── colorscheme.lua   ← tokyonight (default) + catppuccin, rose-pine, kanagawa, cyberdream
-        ├── editor.lua        ← Neoconf, todo-comments, diagnostics, gitsigns,
-        │                        neo-tree explorer, oil file manager, snacks dashboard
+        ├── colorscheme.lua   ← cyberdream (default HUD) + tokyonight, catppuccin, rose-pine, kanagawa, oxocarbon
+        ├── editor.lua        ← Neoconf, todo-comments, gitsigns, neo-tree, oil, snacks HUD dashboard
         ├── extras.lua        ← Yanky, vim-visual-multi, nvim-bqf, persistence, marks
         ├── git-advanced.lua  ← Diffview (+ <leader>ga review / <leader>gA accept), git-conflict,
         │                        lazygit (snacks)
-        ├── lsp.lua           ← vtsls, gopls, basedpyright, cssls, html, bashls, conform formatters
+        ├── lsp.lua           ← vtsls, gopls, basedpyright, clangd, cssls, html, bashls, diagnostics, conform
         ├── markdown.lua      ← Markdown preview, image paste, table mode
         ├── navigation.lua    ← Smart-splits (terminal+tmux aware), spider, harpoon v2, projects
-        ├── python.lua        ← basedpyright venv detection, ruff formatter, iron.nvim REPL
+        ├── python.lua        ← basedpyright venv detection, ruff formatter, iron.nvim (Python + bun/Node REPL)
         ├── search.lua        ← fzf-lua config + hlslens search lens
         ├── terminal.lua      ← Snacks terminal (<C-\>, float, split)
         ├── ui-extras.lua     ← Colorizer (inline hex/rgb), package-info (package.json only)
-        ├── ui.lua            ← Edgy panels, fidget LSP progress, lualine, lightbulb, noice (bottom TUI)
+        ├── ui.lua            ← Edgy panels, fidget LSP progress, cyber lualine, lightbulb, noice command palette
         ├── undotree.lua      ← Visual undo timeline (<leader>uu)
         └── visuals.lua       ← Rainbow delimiters, virt-column, illuminate (cursor word)
 ```
@@ -201,7 +202,9 @@ Ctrl+r         → redo
 |---|---|
 | `lang.typescript` | vtsls, eslint, prettier, TS/JS inlay hints |
 | `lang.python` | basedpyright, ruff |
-| `lang.go` | gopls, gofumpt |
+| `lang.go` | gopls, goimports (`golangci_lint_ls` disabled; `golangcilint` gated on `.golangci.*`) |
+| `lang.clangd` | C / C++ (`clangd` + `clangd_extensions.nvim` + `clang-format`) |
+| `lang.rust` | Rust (`rustaceanvim` + `crates.nvim`; requires `rustup` toolchain) |
 | `lang.json` | jsonls, schema validation |
 | `lang.tailwind` | Tailwind CSS class completion + sorting |
 | `lang.yaml` | yaml-language-server + schemas |
@@ -395,9 +398,11 @@ LSP gives you IDE features automatically when you open a supported file.
 | TS / JS / React / Next.js | `vtsls` | Workspace TypeScript, inlay hints, auto-imports, call completions |
 | Tailwind CSS | `tailwindcss` | Class completion, hover docs, `cn()` / `clsx()` / `cva()` / `twMerge()` |
 | Python | `basedpyright` + `ruff` | Fast type checking, inlay hints, auto-imports, ruff linting & formatting |
-| Go | `gopls` | Full Go toolchain, staticcheck, gofumpt |
-| JSON | `jsonls` | Schema validation |
-| CSS/SCSS | `cssls` / `scssls` | Vanilla & SCSS completion, validation |
+| Go | `gopls` | Full Go toolchain, staticcheck, plain gofmt style (`goimports`), no placeholders |
+| C / C++ | `clangd` | `--background-index`, `--clang-tidy`, `iwyu`, `clang-format` |
+| Rust | `rustaceanvim` | `rust-analyzer` + `crates.nvim` (install `rustup` for `cargo`/`rustc`) |
+| JSON / JSONL | `jsonls` | Schema validation (`.jsonl` / `.ndjson` mapped to `json`, `jq` via `<leader>rj`) |
+| CSS/SCSS | `cssls` | Vanilla & SCSS/Less completion, validation |
 | HTML | `html` | Tag/attribute autocompletion |
 | Bash/Shell | `bashls` | Shell script diagnostics + shellcheck |
 | YAML | `yaml-language-server` | Schemas, validation |
@@ -423,12 +428,29 @@ the popup with the mouse in a terminal — it can leak escape codes into the buf
 The **signature popup** (parameter list + types) appears automatically as you type a
 function call, e.g. `Field(` — handled by noice, so it's a single bordered window.
 
+### Tactical Command Deck & AI Workflows
+
+```
+<leader>rr   → Run project/file in floating HUD (Go, Python w/ venv, TS/JS/bun, C/C++, Rust, sh, lua)
+<leader>rf   → Run current file explicitly in floating HUD
+<leader>rb   → Build / syntax check (go vet+build, ruff check, tsc --noEmit, c++20/c17, cargo check)
+<leader>rw   → Toggle Watch Auto-Run on save in docked bottom HUD split
+<leader>rj   → Pretty-format JSON buffer / selection via jq
+<leader>rs   → System Command Deck telemetry modal (host, runtimes, venv, .env count, git, LSP, diags)
+<leader>rm   → Mission Menu quick command launcher
+<leader>ro   → Toggle live tactical winbar (path ▸ symbol │ E/W)
+<leader>yc   → Copy buffer / selection as fenced Markdown AI context block (path:start-end)
+<leader>yd   → Copy buffer diagnostics formatted for AI debugging
+<leader>uE   → Toggle visual .env secret value masking (never modifies disk)
+<leader>uq   → Toggle Quiet Mode (inlay hints, blame, ghost text, diagnostic virtual text)
+```
+
 ### Code actions
 
 ```
 <leader>ca   → code actions: add import, fix lint, extract function, implement interface…
 <leader>cr   → rename symbol everywhere in project (with live preview)
-<leader>cf   → format file (uses conform: prettier/ruff/gofumpt/stylua)
+<leader>cf   → format file (uses conform: prettier/ruff/goimports/stylua)
 <leader>cg   → generate doc comment (neogen — see Doc Comments section)
 ```
 

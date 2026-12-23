@@ -46,12 +46,18 @@ map("n", "<leader>w<", "<cmd>vertical resize -5<cr>", { desc = "Decrease window 
 
 -- Mouse wheel scrolls the viewport, cursor stays put (VSCode behaviour).
 -- "3<C-e>" not "<C-e><C-e><C-e>" — one command, one smooth-scroll animation.
-map({ "n", "v" }, "<ScrollWheelDown>", "3<C-e>", { silent = true })
-map({ "n", "v" }, "<ScrollWheelUp>",   "3<C-y>", { silent = true })
--- Insert mode runs it as :normal! — a plain "3<C-e>" rhs would be typed into the
--- buffer as the literal characters instead of scrolling.
-map("i", "<ScrollWheelDown>", function() vim.cmd("normal! 3\5") end,  { silent = true })
-map("i", "<ScrollWheelUp>",   function() vim.cmd("normal! 3\25") end, { silent = true })
+-- Runs in the window under the mouse (getmousepos), not the focused one, so
+-- scrolling over one split never moves the other. :normal! also keeps insert
+-- mode from typing the keys into the buffer.
+local function wheel(keys)
+  return function()
+    local win = vim.fn.getmousepos().winid
+    if win == 0 then win = vim.api.nvim_get_current_win() end
+    vim.api.nvim_win_call(win, function() vim.cmd("normal! " .. keys) end)
+  end
+end
+map({ "n", "v", "i" }, "<ScrollWheelDown>", wheel("3\5"),  { silent = true })
+map({ "n", "v", "i" }, "<ScrollWheelUp>",   wheel("3\25"), { silent = true })
 
 -- ─── Word Search ──────────────────────────────────────────────────────────────
 
@@ -62,33 +68,38 @@ map("n", "gL", "#", { desc = "Previous word occurrence" })
 
 -- ─── Terminal ─────────────────────────────────────────────────────────────────
 
--- Exit terminal mode back to normal mode
--- Also map Esc Esc as convenience (may not work if noice intercepts Esc)
-map("t", "<Esc><Esc>", "<C-\\><C-n>", { desc = "Exit terminal mode", nowait = true })
+-- Single-Esc exit for snacks terminals lives in plugins/terminal.lua (styles.terminal.keys)
 
 
 -- ─── LSP ──────────────────────────────────────────────────────────────────────
 
--- Restart all LSP servers attached to the current buffer — use when inlay hints /
--- completions stop working after a long session (tsserver/gopls can degrade without
--- crashing). Uses the vim.lsp API directly; nvim-lspconfig's :LspRestart command is
--- not registered in this setup (LazyVim drives servers via vim.lsp.enable).
-map("n", "<leader>cL", function()
+-- Restart all LSP servers attached to the current buffer using vim.lsp.enable
+-- so unsaved buffers stay untouched (no :edit reload needed).
+local function restart_lsp()
   local clients = vim.lsp.get_clients({ bufnr = 0 })
   if #clients == 0 then
     vim.notify("No active LSP clients", vim.log.levels.WARN)
     return
   end
-  local names = {}
+  local names, seen = {}, {}
+  local enabled = vim.lsp._enabled_configs or {}
   for _, c in ipairs(clients) do
-    names[#names + 1] = c.name
-    vim.lsp.stop_client(c.id)
+    if not seen[c.name] and enabled[c.name] then
+      seen[c.name] = true
+      names[#names + 1] = c.name
+    end
   end
+  if #names == 0 then
+    vim.notify("No vim.lsp.enable-managed servers to restart (e.g. use :RustLsp for rust-analyzer)", vim.log.levels.WARN)
+    return
+  end
+  vim.lsp.enable(names, false)
   vim.defer_fn(function()
-    vim.cmd("silent! edit") -- re-triggers FileType → servers re-attach
+    vim.lsp.enable(names, true)
     vim.notify("Restarted LSP: " .. table.concat(names, ", "), vim.log.levels.INFO)
-  end, 500)
-end, { desc = "Restart LSP" })
+  end, 300)
+end
+map("n", "<leader>cL", restart_lsp, { desc = "Restart LSP" })
 
 -- ─── Copy code references (for pasting into Claude Code / PRs / chat) ─────────
 -- Normal: path:line   Visual: path:start-end   — path relative to cwd.
@@ -106,19 +117,58 @@ map("x", "<leader>yp", function()
   vim.notify("Copied " .. ref)
 end, { desc = "Copy path:start-end" })
 
+-- AI context copy (fenced Markdown block with path:start-end + filetype)
+map("n", "<leader>yc", function() require("config.hud").copy_context(false) end, { desc = "Copy buffer as AI context" })
+map("x", "<leader>yc", function() require("config.hud").copy_context(true) end,  { desc = "Copy selection as AI context" })
+map("n", "<leader>yd", function() require("config.hud").copy_diagnostics() end,  { desc = "Copy buffer diagnostics (AI)" })
+
 -- ─── Quiet mode — hide inline hints while writing ─────────────────────────────
--- One toggle for inline blame, LSP inlay hints and completion ghost text.
--- Ghost text reads vim.g.quiet_mode (see blink.cmp spec in plugins/coding.lua).
-Snacks.toggle.new({
+-- One toggle for inline blame, LSP inlay hints, completion ghost text, and
+-- diagnostic virtual text. Ghost text reads vim.g.quiet_mode (plugins/coding.lua).
+local _saved_vt = nil
+local quiet_toggle = Snacks.toggle.new({
   name = "Quiet Mode",
   get = function() return vim.g.quiet_mode == true end,
   set = function(on)
     vim.g.quiet_mode = on
     vim.lsp.inlay_hint.enable(not on)
+    if on then
+      local vt = vim.diagnostic.config().virtual_text
+      if vt ~= false then _saved_vt = vt end
+      vim.diagnostic.config({ virtual_text = false })
+    else
+      vim.diagnostic.config({ virtual_text = _saved_vt ~= nil and _saved_vt or true })
+    end
     local ok, gs = pcall(require, "gitsigns")
     if ok then gs.toggle_current_line_blame(not on) end
   end,
-}):map("<leader>uq")
+})
+quiet_toggle:map("<leader>uq")
+
+-- .env secret value masking toggle (visual only — never alters disk)
+Snacks.toggle.new({
+  name = ".env Secret Mask",
+  get = function() return require("config.hud").env_mask_enabled == true end,
+  set = function(on) require("config.hud").toggle_env_mask(on) end,
+}):map("<leader>uE")
+
+-- Wire direct callbacks for hud.lua Mission Menu (avoids feedkeys)
+do
+  local hud = require("config.hud")
+  hud.toggle_quiet = function() quiet_toggle:toggle() end
+  hud.restart_lsp = restart_lsp
+end
+
+-- ─── Run / Tactical HUD ──────────────────────────────────────────────────────
+map("n", "<leader>rr", function() require("config.hud").run(false) end,       { desc = "Run project/file (HUD)" })
+map("n", "<leader>rf", function() require("config.hud").run(true) end,        { desc = "Run current file (HUD)" })
+map("n", "<leader>rb", function() require("config.hud").build_check() end,    { desc = "Build / syntax check" })
+map("n", "<leader>rw", function() require("config.hud").toggle_watch() end,   { desc = "Toggle Watch Auto-Run" })
+map("n", "<leader>rj", function() require("config.hud").format_json(false) end, { desc = "Format JSON (jq)" })
+map("x", "<leader>rj", function() require("config.hud").format_json(true) end,  { desc = "Format selection JSON (jq)" })
+map("n", "<leader>rm", function() require("config.hud").menu() end,           { desc = "Mission Menu (HUD)" })
+map("n", "<leader>rs", function() require("config.hud").sysinfo() end,        { desc = "System Command Deck" })
+map("n", "<leader>ro", function() require("config.hud").toggle_winbar() end,  { desc = "Toggle tactical winbar" })
 
 -- ─── Which-key group labels ───────────────────────────────────────────────────
 -- Labels for custom <leader> prefixes so they show up named in the which-key popup.
@@ -129,14 +179,18 @@ vim.schedule(function()
   wk.add({
     { "<leader>T",  group = "Terminal" },
     { "<leader>R",  group = "Refactor" },
+    { "<leader>r",  group = "Run / HUD" },
     { "<leader>a",  group = "Argument" },
     { "<leader>gd", group = "Diff" },
     { "<leader>y",  group = "Copy reference" },
   })
 end)
 
+local _wk_ft_group = vim.api.nvim_create_augroup("which_key_ft_groups", { clear = true })
+
 -- <leader>p group only registered in Python buffers (iron.nvim keys are also ft-local)
 vim.api.nvim_create_autocmd("FileType", {
+  group = _wk_ft_group,
   pattern = "python",
   callback = function()
     local ok, wk = pcall(require, "which-key")
@@ -147,6 +201,7 @@ vim.api.nvim_create_autocmd("FileType", {
 
 -- <leader>j group only registered in JS/TS buffers
 vim.api.nvim_create_autocmd("FileType", {
+  group = _wk_ft_group,
   pattern = { "javascript", "typescript", "javascriptreact", "typescriptreact" },
   callback = function()
     local ok, wk = pcall(require, "which-key")
@@ -157,6 +212,7 @@ vim.api.nvim_create_autocmd("FileType", {
 
 -- <leader>m group only registered in Markdown buffers
 vim.api.nvim_create_autocmd("FileType", {
+  group = _wk_ft_group,
   pattern = { "markdown" },
   callback = function()
     local ok, wk = pcall(require, "which-key")
