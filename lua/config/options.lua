@@ -18,6 +18,8 @@ vim.lsp.log.set_level(vim.log.levels.OFF)
 
 -- UX & Formatting
 opt.confirm      = true    -- ask "Save / Discard / Cancel?" on :q with unsaved changes
+opt.undofile     = true    -- persistent undo across restarts / :restart
+opt.undolevels   = 10000
 opt.wrap         = true    -- word wrap enabled by default
 opt.linebreak    = true    -- wrap at word boundaries rather than mid-word
 opt.breakindent  = true    -- preserve indentation on wrapped lines

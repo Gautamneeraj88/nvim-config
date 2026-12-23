@@ -446,6 +446,7 @@ function call, e.g. `Field(` — handled by noice, so it's a single bordered win
 <leader>bb   → Buffers (MRU via fzf-lua) · <leader>bd delete · <leader>bo close others
 <leader>ha   → Pin file to Harpoon v2 · <leader>hh menu (single border) · <leader>1–4 jump
 <leader>fp   → Find files in current monorepo package · <leader>sp grep in package · <leader>fP projects
+<leader>fC   → Set buffer-local cwd (`:bcd`) to nearest package root (does not affect other splits)
 <leader>gp   → GitHub PR status float (`gh pr status`, single border)
 <leader>gn   → Neogit Magit-style staging / rebase / stacked PR UI
 <leader>Fc   → Flutter Commands · <leader>Fr Run · <leader>Fl Reload · <leader>FR Restart

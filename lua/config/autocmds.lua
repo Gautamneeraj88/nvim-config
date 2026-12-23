@@ -183,6 +183,17 @@ vim.api.nvim_create_user_command("ReloadConfig", function()
   vim.notify("Reloaded " .. count .. " modules (run :Lazy sync for plugin changes)", vim.log.levels.INFO)
 end, { desc = "Reload Neovim config" })
 
+-- Pin persistent utility splits so :only only closes code windows (Neovim 0.13)
+vim.api.nvim_create_autocmd("FileType", {
+  group = vim.api.nvim_create_augroup("neural_winpinned", { clear = true }),
+  pattern = { "OverseerList", "iron", "qf", "trouble", "flutterToolsOutline", "flutterToolsLog" },
+  callback = function()
+    if vim.fn.exists("+winpinned") == 1 then
+      vim.wo.winpinned = true
+    end
+  end,
+})
+
 require("config.dotenv").setup()
 require("config.hud").setup()
 

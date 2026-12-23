@@ -74,6 +74,30 @@ return {
     opts = {
       settings = {
         save_on_toggle = true,
+        sync_on_ui_close = true,
+        -- Branch-scoped Harpoon lists (<cwd>__<branch>) for stacked PRs.
+        -- Reads .git/HEAD directly (zero subprocess lag); falls back to cwd.
+        key = function()
+          local cwd = vim.uv.cwd() or ""
+          local root = vim.fs.root(0, ".git") or cwd
+          local head_path = root .. "/.git/HEAD"
+          local branch = ""
+          local f = io.open(head_path, "r")
+          if f then
+            local head = f:read("*l") or ""
+            f:close()
+            branch = head:match("^ref: refs/heads/(.+)$") or ""
+          elseif vim.fn.filereadable(root .. "/.git") == 1 then
+            -- git worktree / submodule fallback
+            local out = vim.fn.system({ "git", "-C", root, "rev-parse", "--abbrev-ref", "HEAD" })
+            if vim.v.shell_error == 0 then
+              out = vim.trim(out)
+              if out ~= "HEAD" then branch = out end
+            end
+          end
+          if branch == "" then return cwd end
+          return cwd .. "__" .. branch
+        end,
       },
     },
     -- Harpoon 2 defines setup with a colon (Harpoon:setup). lazy.nvim's default

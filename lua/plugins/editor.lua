@@ -145,7 +145,8 @@ return {
       { "<leader>dps", false },
     },
     opts = function(_, opts)
-      opts.bigfile  = { size = 200 * 1024 }
+      -- Keep tighter 200KB threshold (plus line_length=1000 for wide minified .jsonl dumps)
+      opts.bigfile  = { enabled = true, notify = true, size = 200 * 1024, line_length = 1000 }
       opts.explorer = { enabled = false }
       opts.words    = { enabled = false }
       opts.profiler = { enabled = false }

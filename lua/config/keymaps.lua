@@ -45,6 +45,13 @@ end, { desc = "Find Files (Current Package)" })
 map("n", "<leader>sp", function()
   require("fzf-lua").live_grep({ cwd = find_package_root() })
 end, { desc = "Grep (Current Package)" })
+map("n", "<leader>fC", function()
+  local root = find_package_root()
+  if root then
+    vim.cmd.bcd(vim.fn.fnameescape(root))
+    vim.notify("Buffer cwd → " .. root, vim.log.levels.INFO)
+  end
+end, { desc = "Set Buffer CWD (:bcd) to Package Root" })
 
 -- Stacked PR / GitHub status float
 map("n", "<leader>gp", function()
