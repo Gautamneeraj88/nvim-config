@@ -185,6 +185,7 @@ Ctrl+r         → redo
         ├── lsp.lua           ← vtsls, gopls, basedpyright, clangd, cssls, html, bashls, diagnostics, conform
         ├── markdown.lua      ← Markdown preview, image paste, table mode
         ├── navigation.lua    ← Smart-splits (terminal+tmux aware), spider, harpoon v2, projects
+        ├── neural-upgrades.lua ← v2 lazy plugins: kulala (v5.3.4 curl), quicker, tiny-glimmer, claudecode, overseer
         ├── python.lua        ← basedpyright venv detection, ruff formatter, iron.nvim (Python + bun/Node REPL)
         ├── search.lua        ← fzf-lua config + hlslens search lens
         ├── terminal.lua      ← Snacks terminal (<C-\>, float, split)
@@ -436,14 +437,29 @@ function call, e.g. `Field(` — handled by noice, so it's a single bordered win
 <leader>rb   → Build / syntax check (go vet+build, ruff check, tsc --noEmit, c++20/c17, cargo check)
 <leader>rw   → Toggle Watch Auto-Run on save in docked bottom HUD split
 <leader>rj   → Pretty-format JSON buffer / selection via jq
-<leader>rs   → System Command Deck telemetry modal (host, runtimes, venv, .env count, git, LSP, diags)
+<leader>rH   → Open scratch.http with FastAPI + Ollama template (kulala v5.3.4)
+<leader>rt   → Toggle Overseer async task deck
+<leader>rT   → Run Overseer task
+<leader>rs   → System Command Deck telemetry modal (host, runtimes, venv, .env, Docker, Ollama, LSP, diags)
 <leader>rm   → Mission Menu quick command launcher
 <leader>ro   → Toggle live tactical winbar (path ▸ symbol │ E/W)
+<leader>Rs   → Send HTTP/LLM request (kulala.nvim, http/rest buffers)
+<leader>Ra   → Run all requests in .http file (kulala.nvim, http/rest buffers)
+<leader>Rt   → Toggle response body/headers (kulala.nvim, http/rest buffers)
+<leader>ac   → Toggle Claude Code bridge terminal (snacks provider, right split)
+<leader>as   → Send visual selection to Claude Code (visual mode)
+<leader>aa   → Accept Claude Code diff
+<leader>ad   → Deny Claude Code diff
+<leader>Td   → Open lazydocker floating HUD (single border; kept off <leader>td for neotest)
+<leader>Tm   → Open mongosh floating HUD (single border)
 <leader>yc   → Copy buffer / selection as fenced Markdown AI context block (path:start-end)
 <leader>yd   → Copy buffer diagnostics formatted for AI debugging
+<leader>uh   → Toggle LSP inlay hints for current buffer
 <leader>uE   → Toggle visual .env secret value masking (never modifies disk)
 <leader>uq   → Toggle Quiet Mode (inlay hints, blame, ghost text, diagnostic virtual text)
 ```
+
+> **100 plugins total** (95 base + 5 lazy-loaded v2 upgrades in `lua/plugins/neural-upgrades.lua`).
 
 ### Code actions
 

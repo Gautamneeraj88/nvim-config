@@ -511,6 +511,72 @@ function M.format_json(visual)
   vim.notify("Formatted JSON with jq (" .. #formatted .. " lines)", vim.log.levels.INFO)
 end
 
+-- ─── HTTP / LLM Scratch Deck (<leader>rH / :HttpScratch) ─────────────────────
+function M.open_http_scratch()
+  local dir = vim.fn.stdpath("data") .. "/http-scratch"
+  vim.fn.mkdir(dir, "p")
+  local path = dir .. "/scratch.http"
+  if vim.fn.filereadable(path) == 0 then
+    vim.fn.writefile({
+      "### FastAPI / Local Backend Health Check",
+      "GET http://localhost:8000/health",
+      "Accept: application/json",
+      "",
+      "### Ollama Local Model Tags",
+      "GET http://localhost:11434/api/tags",
+      "Accept: application/json",
+      "",
+      "### Ollama Chat Completion (adjust model name)",
+      "POST http://localhost:11434/api/generate",
+      "Content-Type: application/json",
+      "",
+      "{",
+      '  "model": "llama3.2",',
+      '  "prompt": "Reply with OK if online.",',
+      '  "stream": false',
+      "}",
+    }, path)
+  end
+  vim.cmd("edit " .. vim.fn.fnameescape(path))
+  vim.bo.filetype = "http"
+  vim.notify("HTTP Scratch Deck ready (<leader>Rs to send request)", vim.log.levels.INFO)
+end
+
+-- ─── Stack Telemetry (Docker + Ollama + dotenv, non-blocking fallback) ───────
+local function get_stack_telemetry()
+  local dotenv_ok, dotenv = pcall(require, "config.dotenv")
+  local env_count = (dotenv_ok and dotenv.count) or 0
+
+  local docker_str = "n/a"
+  if vim.fn.executable("docker") == 1 then
+    local res = vim.system({ "sh", "-c", "docker ps -q 2>/dev/null | wc -l" }, { text = true }):wait()
+    local n = vim.trim(res.stdout or "")
+    docker_str = (res.code == 0 and n ~= "") and (n .. " running") or "0 (daemon idle)"
+  end
+
+  local ollama_str = "n/a"
+  if vim.fn.executable("ollama") == 1 then
+    local res = vim.system({ "sh", "-c", "ollama ps 2>/dev/null | tail -n +2" }, { text = true }):wait()
+    local out = vim.trim(res.stdout or "")
+    if res.code == 0 and out ~= "" then
+      local names = {}
+      for line in out:gmatch("[^\n]+") do
+        local m = line:match("^(%S+)")
+        if m then names[#names + 1] = m end
+      end
+      ollama_str = #names > 0 and table.concat(names, ", ") or "idle"
+    else
+      ollama_str = "idle"
+    end
+  end
+
+  return {
+    env_count = env_count,
+    docker = docker_str,
+    ollama = ollama_str,
+  }
+end
+
 -- ─── System Command Deck Modal (:SysInfo / <leader>rs) ──────────────────────
 local function build_sysinfo_lines()
   local buf = vim.api.nvim_get_current_buf()
@@ -590,10 +656,9 @@ local function build_sysinfo_lines()
   end
   local venv = os.getenv("VIRTUAL_ENV") or os.getenv("CONDA_PREFIX")
   local venv_name = venv and vim.fn.fnamemodify(venv, ":t") or "none"
-  local dotenv_ok, dotenv = pcall(require, "config.dotenv")
-  local env_count = (dotenv_ok and dotenv.count) or 0
+  local stack = get_stack_telemetry()
   local ai_tools = {}
-  for _, t in ipairs({ "uv", "ollama", "docker" }) do
+  for _, t in ipairs({ "uv", "ollama", "docker", "lazydocker", "mongosh" }) do
     if vim.fn.executable(t) == 1 then ai_tools[#ai_tools + 1] = t .. ":ok" end
   end
   local rust_status = vim.fn.executable("rustc") == 1 and "ok" or "missing (install rustup)"
@@ -605,9 +670,11 @@ local function build_sysinfo_lines()
     string.format("    PATH       %s", root),
     string.format("    GIT        %s  (%d modified/untracked)", branch, dirty),
     "",
-    "  [ AI / ENV ]",
+    "  [ AI / STACK ]",
     string.format("    VENV       %s", venv_name),
-    string.format("    DOTENV     %d key(s) loaded", env_count),
+    string.format("    DOTENV     %d key(s) loaded", stack.env_count),
+    string.format("    DOCKER     %s", stack.docker),
+    string.format("    OLLAMA     %s", stack.ollama),
     string.format("    TOOLS      %s", #ai_tools > 0 and table.concat(ai_tools, "  ·  ") or "none"),
     string.format("    RUSTC      %s", rust_status),
     "",
@@ -654,7 +721,7 @@ local function highlight_sysinfo(buf, lines)
       mark(row, 0, #line, "CyberHudTitleBox")
       local s, e = line:find("ONLINE")
       if s then mark(row, s - 1, e, "CyberHudOk") end
-    elseif line:match("^  %[ [A-Z ]+ %]$") then
+    elseif line:match("^  %[ [A-Z /]+ %]$") then
       mark(row, 2, #line, "CyberHudSection")
     elseif line:match("^    ▸ ") then
       local s, e = line:find("▸")
@@ -731,6 +798,11 @@ function M.menu()
     { label = "◈ Build / Syntax Check    (<leader>rb)", run = M.build_check },
     { label = "◉ Toggle Watch Auto-Run   (<leader>rw)", run = M.toggle_watch },
     { label = "◈ Format JSON (jq)        (<leader>rj)", run = function() M.format_json(false) end },
+    { label = "◈ HTTP / LLM Scratch Deck (<leader>rH)", run = M.open_http_scratch },
+    { label = "◈ Overseer Task Deck      (<leader>rt)", run = function() vim.cmd("OverseerToggle") end },
+    { label = "◈ Claude Code Bridge      (<leader>ac)", run = function() vim.cmd("ClaudeCode") end },
+    { label = "◈ Lazydocker HUD          (<leader>Td)", run = function() Snacks.terminal("lazydocker", { win = { position = "float", border = "single", width = 0.9, height = 0.85 } }) end },
+    { label = "◈ Mongosh HUD             (<leader>Tm)", run = function() Snacks.terminal("mongosh", { win = { position = "float", border = "single", width = 0.88, height = 0.8 } }) end },
     { label = "◈ System Command Deck     (<leader>rs)", run = M.sysinfo },
     { label = "▸ Copy AI Context Block   (<leader>yc)", run = function() M.copy_context(false) end },
     { label = "▸ Copy Diagnostics (AI)   (<leader>yd)", run = M.copy_diagnostics },
@@ -788,6 +860,7 @@ function M.setup()
   vim.api.nvim_create_user_command("HudWinbar", M.toggle_winbar, { desc = "Toggle tactical winbar" })
   vim.api.nvim_create_user_command("FormatJson", function() M.format_json(false) end, { desc = "Pretty-format JSON via jq" })
   vim.api.nvim_create_user_command("EnvMask", function() M.toggle_env_mask() end, { desc = "Toggle .env secret masking" })
+  vim.api.nvim_create_user_command("HttpScratch", M.open_http_scratch, { desc = "Open HTTP/LLM scratch buffer" })
 end
 
 return M

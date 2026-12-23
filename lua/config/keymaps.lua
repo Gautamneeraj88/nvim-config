@@ -145,6 +145,13 @@ local quiet_toggle = Snacks.toggle.new({
 })
 quiet_toggle:map("<leader>uq")
 
+-- Granular buffer-local LSP inlay-hint toggle (independent of full Quiet Mode)
+Snacks.toggle.new({
+  name = "Inlay Hints (buffer)",
+  get = function() return vim.lsp.inlay_hint.is_enabled({ bufnr = 0 }) end,
+  set = function(on) vim.lsp.inlay_hint.enable(on, { bufnr = 0 }) end,
+}):map("<leader>uh")
+
 -- .env secret value masking toggle (visual only — never alters disk)
 Snacks.toggle.new({
   name = ".env Secret Mask",
@@ -159,6 +166,26 @@ do
   hud.restart_lsp = restart_lsp
 end
 
+-- Floating TUI launchers under <leader>T (avoids colliding with neotest's <leader>td)
+map("n", "<leader>Td", function()
+  if vim.fn.executable("lazydocker") ~= 1 then
+    vim.notify("lazydocker not installed (run: brew install lazydocker)", vim.log.levels.WARN)
+    return
+  end
+  Snacks.terminal("lazydocker", {
+    win = { position = "float", border = "single", width = 0.9, height = 0.85, title = " ◈ LAZYDOCKER ", title_pos = "center" },
+  })
+end, { desc = "Lazydocker (float HUD)" })
+map("n", "<leader>Tm", function()
+  if vim.fn.executable("mongosh") ~= 1 then
+    vim.notify("mongosh not installed", vim.log.levels.WARN)
+    return
+  end
+  Snacks.terminal("mongosh", {
+    win = { position = "float", border = "single", width = 0.88, height = 0.8, title = " ◈ MONGOSH ", title_pos = "center" },
+  })
+end, { desc = "Mongosh (float HUD)" })
+
 -- ─── Run / Tactical HUD ──────────────────────────────────────────────────────
 map("n", "<leader>rr", function() require("config.hud").run(false) end,       { desc = "Run project/file (HUD)" })
 map("n", "<leader>rf", function() require("config.hud").run(true) end,        { desc = "Run current file (HUD)" })
@@ -166,6 +193,7 @@ map("n", "<leader>rb", function() require("config.hud").build_check() end,    { 
 map("n", "<leader>rw", function() require("config.hud").toggle_watch() end,   { desc = "Toggle Watch Auto-Run" })
 map("n", "<leader>rj", function() require("config.hud").format_json(false) end, { desc = "Format JSON (jq)" })
 map("x", "<leader>rj", function() require("config.hud").format_json(true) end,  { desc = "Format selection JSON (jq)" })
+map("n", "<leader>rH", function() require("config.hud").open_http_scratch() end, { desc = "HTTP/LLM scratch deck" })
 map("n", "<leader>rm", function() require("config.hud").menu() end,           { desc = "Mission Menu (HUD)" })
 map("n", "<leader>rs", function() require("config.hud").sysinfo() end,        { desc = "System Command Deck" })
 map("n", "<leader>ro", function() require("config.hud").toggle_winbar() end,  { desc = "Toggle tactical winbar" })
