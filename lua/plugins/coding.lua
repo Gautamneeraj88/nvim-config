@@ -9,8 +9,10 @@ return {
     opts = {
       -- Use LSP first, fall back to treesitter, then indent
       provider_selector = function(_, filetype, _)
-        local lsp_filetypes = { "typescript", "javascript", "typescriptreact",
-                                "javascriptreact", "python", "go", "json", "lua", "markdown" }
+        local lsp_filetypes = {
+          "typescript", "javascript", "typescriptreact", "javascriptreact",
+          "python", "go", "c", "cpp", "rust", "json", "lua", "markdown",
+        }
         if vim.tbl_contains(lsp_filetypes, filetype) then
           return { "lsp", "treesitter" }
         end
@@ -143,6 +145,9 @@ return {
     "nvim-treesitter/nvim-treesitter",
     dependencies = { "nvim-treesitter/nvim-treesitter-textobjects" },
     opts = {
+      ensure_installed = {
+        "sql", "graphql", "proto", "terraform", "requirements",
+      },
       textobjects = {
         select = {
           enable    = true,
@@ -243,6 +248,8 @@ return {
     opts = {
       completion = {
         ghost_text = { enabled = function() return not vim.g.quiet_mode end },
+        -- Show what the highlighted function/library item does, right in the menu.
+        documentation = { auto_show = true, auto_show_delay_ms = 150, window = { border = "single" } },
       },
       sources = {
         providers = {

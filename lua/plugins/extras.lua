@@ -64,7 +64,7 @@ return {
       auto_enable = true,
       preview = {
         win_height = 12,
-        border = "rounded",
+        border = "single",
         show_title = true,
       },
     },

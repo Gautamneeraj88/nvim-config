@@ -25,6 +25,8 @@ return {
           "RainbowDelimiterViolet",
           "RainbowDelimiterCyan",
         },
+        -- Silence upstream queries/vim/rainbow-delimiters.scm "dictionnary" mismatch
+        blacklist = { "vim" },
       }
     end,
   },

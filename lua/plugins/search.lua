@@ -55,7 +55,7 @@ return {
         width = 0.85,
         row = 0.35,
         col = 0.50,
-        border = "rounded",
+        border = "single",
         preview = {
           border = "border",
           wrap = "nowrap",
