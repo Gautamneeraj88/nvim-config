@@ -449,6 +449,8 @@ function call, e.g. `Field(` — handled by noice, so it's a single bordered win
 <leader>fC   → Set buffer-local cwd (`:bcd`) to nearest package root (does not affect other splits)
 <leader>gp   → GitHub PR status float (`gh pr status`, single border)
 <leader>gn   → Neogit Magit-style staging / rebase / stacked PR UI
+<leader>rS   → Remote / Server List (`FzfLua serverlist`, also `<leader>fS`; `:connect ssh://<host>`)
+<leader>rD   → Detach UI while keeping remote Neovim server alive (`:detach!`)
 <leader>Fc   → Flutter Commands · <leader>Fr Run · <leader>Fl Reload · <leader>FR Restart
 <leader>Fd   → Flutter Devices (attached only) · <leader>Fe Emulators · <leader>Fo Outline · <leader>Ft Logs · <leader>Fp Preview
 <leader>fS   → Neovim Servers (`FzfLua serverlist`, pair with `:connect` / `:detach!` for SSH/Pi 5)

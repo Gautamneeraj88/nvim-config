@@ -854,7 +854,8 @@ function M.menu()
     { label = "▸ Restart LSP             (<leader>cL)", run = function() if M.restart_lsp then M.restart_lsp() end end },
     { label = "▸ Review Git Diff         (<leader>ga)", run = function() vim.cmd("DiffviewOpen") end },
     { label = "▸ Neogit Staging/Rebase   (<leader>gn)", run = function() vim.cmd("Neogit") end },
-    { label = "▸ Neovim Servers (remote) (<leader>fS)", run = function() vim.cmd("FzfLua serverlist") end },
+    { label = "▸ Neovim Servers (remote) (<leader>rS)", run = function() vim.cmd("FzfLua serverlist") end },
+    { label = "▸ Detach Remote Session   (<leader>rD)", run = function() vim.cmd("detach!") end },
     { label = "▸ Multicursor Cheat Sheet (:help multicursor)", run = function()
       vim.notify("Native 0.13 Multicursor: Q toggle · zq{motion} place · ]C/[C jump · u atomic undo", vim.log.levels.INFO)
     end },

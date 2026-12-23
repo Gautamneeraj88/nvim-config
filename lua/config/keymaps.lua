@@ -229,6 +229,8 @@ map("n", "<leader>ro", function() require("config.hud").toggle_winbar() end,  { 
 
 -- ─── Native Remote Session Discovery (:connect / :detach!) ───────────────────
 map("n", "<leader>fS", "<cmd>FzfLua serverlist<cr>", { desc = "Neovim Servers (remote/local)" })
+map("n", "<leader>rS", "<cmd>FzfLua serverlist<cr>", { desc = "Remote / Server List" })
+map("n", "<leader>rD", "<cmd>detach!<cr>",           { desc = "Detach Session (:detach!)" })
 
 -- ─── Which-key group labels ───────────────────────────────────────────────────
 -- Labels for custom <leader> prefixes so they show up named in the which-key popup.
