@@ -8,6 +8,24 @@ return {
         enabled = true,
       },
 
+      -- Diagnostics — inline text only on cursor line, full float via <leader>cd.
+      -- Lives here (not under LazyVim/LazyVim) so LazyVim passes it to vim.diagnostic.config().
+      diagnostics = {
+        update_in_insert = false,
+        virtual_text = {
+          current_line = true, -- Neovim 0.11+ option (replaces only_current_line)
+          source = "if_many",
+          spacing = 2,
+          prefix = "●",
+          format = function(d)
+            local line = d.message:match("^[^\r\n]+") or d.message
+            if #line > 90 then line = line:sub(1, 87) .. "..." end
+            return line
+          end,
+        },
+        float = { source = true }, -- border from global opt.winborder
+      },
+
       servers = {
 
         -- ── TypeScript / JavaScript / Next.js / React (vtsls) ────────────────
@@ -96,11 +114,17 @@ return {
         },
 
         -- ── Go (gopls) ───────────────────────────────────────────────────────
+        -- Disable golangci_lint_ls: mason-lspconfig auto-enables it alongside
+        -- gopls (staticcheck = true) and nvim-lint's golangcilint, causing
+        -- triple duplicate diagnostics and JSON-RPC exit errors in lsp.log.
+        golangci_lint_ls = { enabled = false },
+
         gopls = {
           settings = {
             gopls = {
               staticcheck = true, -- runs staticcheck on top of go vet
-              gofumpt     = true, -- stricter formatting (grouped imports, blank lines)
+              gofumpt     = false, -- off: gofumpt rewrites your code; plain gofmt style only
+              usePlaceholders = false, -- avoid noisy snippet placeholders on completion
               analyses = {
                 unusedparams   = true,
                 unusedvariable = true,
@@ -111,8 +135,8 @@ return {
               },
               hints = {
                 assignVariableTypes    = true,
-                compositeLiteralFields = true,
-                compositeLiteralTypes  = true,
+                compositeLiteralFields = false, -- skip noisy struct-literal field labels
+                compositeLiteralTypes  = false, -- skip noisy struct-literal type labels
                 constantValues         = true,
                 functionTypeParameters = true,
                 parameterNames         = true,
@@ -155,9 +179,26 @@ return {
           },
         },
 
-        -- ── CSS / SCSS — autocompletion + validation for Tailwind classes ──────
+        -- ── C / C++ (clangd) ─────────────────────────────────────────────────
+        clangd = {
+          cmd = {
+            "clangd",
+            "--background-index",
+            "--clang-tidy",
+            "--header-insertion=iwyu",
+            "--completion-style=detailed",
+            "--function-arg-placeholders=0",
+          },
+          init_options = {
+            usePlaceholders = false,
+            completeUnimported = true,
+            clangdFileStatus = true,
+          },
+        },
+
+        -- ── CSS — autocompletion + validation (cssls covers CSS, SCSS, and Less)
+        -- scssls was removed: nvim-lspconfig has no scssls server config.
         cssls  = {},
-        scssls = {},
 
         -- ── HTML — autocompletion for tags + attributes ─────────────────────────
         html = {},
@@ -181,34 +222,63 @@ return {
         "html",
         "jsonls",
         "bashls",
+        "clangd",
       },
     },
   },
 
   -- ─── Formatting (conform) ──────────────────────────────────────────────────
-  -- <leader>cf and format-on-save both use the stricter formatter.
+  -- Note: rust-analyzer stays in Mason because it is not installed via rustup/PATH.
+  -- gofumpt is omitted here since gopls/conform use plain gofmt/goimports style.
   {
     "mason-org/mason.nvim",
     opts = function(_, opts)
       opts.ensure_installed = opts.ensure_installed or {}
-      vim.list_extend(opts.ensure_installed, { "gofumpt", "stylua", "shfmt", "shellcheck", "stylelint" })
+      vim.list_extend(opts.ensure_installed, { "stylua", "shfmt", "shellcheck", "stylelint", "clang-format", "rust-analyzer" })
+      -- LazyVim extras also request these unused/disabled tools; filter them out so
+      -- Mason doesn't reinstall them on next startup.
+      local skip = { gofumpt = true, ["markdownlint-cli2"] = true, ["markdown-toc"] = true }
       opts.ensure_installed = vim.tbl_filter(function(tool)
-        local blocked = { "delve", "js-debug-adapter", "codelldb", "debugpy", "chrome-debug-adapter" }
-        return not vim.tbl_contains(blocked, tool)
+        return not skip[tool]
       end, opts.ensure_installed)
     end,
   },
   {
     "stevearc/conform.nvim",
-    opts = {
-      formatters_by_ft = {
-        go    = { "goimports", "gofumpt" },
+    opts = function(_, opts)
+      local function has_syntax_error(buf)
+        local ok, parser = pcall(vim.treesitter.get_parser, buf)
+        if not ok or not parser then return false end
+        local ok_p, trees = pcall(parser.parse, parser)
+        if not ok_p or not trees or not trees[1] then return false end
+        return trees[1]:root():has_error()
+      end
+
+      local function skip_on_syntax_error(_, ctx)
+        return not has_syntax_error(ctx.buf)
+      end
+
+      -- Autosave triggers format-on-save while code may be half-typed; skip formatters
+      -- that abort on syntax errors and keep notifications quiet (:ConformInfo shows logs).
+      opts.notify_on_error = false
+      opts.formatters = vim.tbl_deep_extend("force", opts.formatters or {}, {
+        goimports   = { condition = skip_on_syntax_error },
+        ruff_format = { condition = skip_on_syntax_error },
+        stylua      = { condition = skip_on_syntax_error },
+      })
+      opts.formatters_by_ft = vim.tbl_deep_extend("force", opts.formatters_by_ft or {}, {
+        -- goimports only (gofmt style): gofumpt rewrites code, e.g. `var x = 1` -> `x := 1`, which hides what you typed while learning.
+        go    = { "goimports" },
         lua   = { "stylua" },
         sh    = { "shfmt" },
         bash  = { "shfmt" },
         css   = { "prettier" },
         scss  = { "prettier" },
         html  = { "prettier" },
+        fish  = {}, -- fish not installed; avoids conform health warning
+        -- C / C++: clang-format reads the nearest .clang-format (LLVM style if none)
+        c     = { "clang-format" },
+        cpp   = { "clang-format" },
         -- JS/TS: prettier is default. To switch to biome (faster, all-in-one):
         --   1. Uncomment biome below, comment out prettier
         --   2. Run :LazyExtras → enable extras.formatting.biome
@@ -217,21 +287,41 @@ return {
         --   typescript       = { "biome" },
         --   javascriptreact  = { "biome" },
         --   typescriptreact  = { "biome" },
-      },
-    },
+      })
+    end,
   },
 
-  -- Shell + CSS linting
+  -- Shell + CSS linting (Go uses gopls + staticcheck; golangci-lint only runs
+  -- when a project explicitly has a .golangci.* config file).
+  -- Over SSH, skip heavy external linters and rely on active LSP diagnostics.
   {
     "mfussenegger/nvim-lint",
     optional = true,
-    opts = {
-      linters_by_ft = {
+    opts = function(_, opts)
+      local ssh = vim.env.SSH_CONNECTION
+      local lbl = vim.env.NVIM_REMOTE_LABEL
+      local is_remote = (ssh ~= nil and ssh ~= "") or (lbl ~= nil and lbl ~= "")
+      vim.g.neural_skip_external_lint = is_remote
+
+      -- Skip InsertLeave locally; skip all auto-lint triggers over SSH.
+      opts.events = is_remote and {} or { "BufWritePost", "BufReadPost" }
+      opts.linters_by_ft = vim.tbl_deep_extend("force", opts.linters_by_ft or {}, {
         sh   = { "shellcheck" },
         bash = { "shellcheck" },
         css  = { "stylelint" },
         scss = { "stylelint" },
-      },
-    },
+        fish = {}, -- fish not installed; avoids nvim-lint health warning
+      })
+      opts.linters = vim.tbl_deep_extend("force", opts.linters or {}, {
+        golangcilint = {
+          condition = function(ctx)
+            return vim.fs.find(
+              { ".golangci.yml", ".golangci.yaml", ".golangci.toml", ".golangci.json" },
+              { path = ctx.filename, upward = true }
+            )[1] ~= nil
+          end,
+        },
+      })
+    end,
   },
 }

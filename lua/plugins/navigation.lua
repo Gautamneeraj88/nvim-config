@@ -18,7 +18,7 @@ return {
     "mrjones2014/smart-splits.nvim",
     event = "VeryLazy",
     opts = {
-      at_edge = "stop",          -- don't wrap around when reaching window edge
+      move = { at_edge = "stop" }, -- don't wrap around when reaching window edge
       ignored_buftypes = { "nofile", "quickfix", "prompt" },
       ignored_filetypes = { "neo-tree", "aerial", "lazy", "mason", "trouble" },
     },
@@ -74,6 +74,30 @@ return {
     opts = {
       settings = {
         save_on_toggle = true,
+        sync_on_ui_close = true,
+        -- Branch-scoped Harpoon lists (<cwd>__<branch>) for stacked PRs.
+        -- Reads .git/HEAD directly (zero subprocess lag); falls back to cwd.
+        key = function()
+          local cwd = vim.uv.cwd() or ""
+          local root = vim.fs.root(0, ".git") or cwd
+          local head_path = root .. "/.git/HEAD"
+          local branch = ""
+          local f = io.open(head_path, "r")
+          if f then
+            local head = f:read("*l") or ""
+            f:close()
+            branch = head:match("^ref: refs/heads/(.+)$") or ""
+          elseif vim.fn.filereadable(root .. "/.git") == 1 then
+            -- git worktree / submodule fallback
+            local out = vim.fn.system({ "git", "-C", root, "rev-parse", "--abbrev-ref", "HEAD" })
+            if vim.v.shell_error == 0 then
+              out = vim.trim(out)
+              if out ~= "HEAD" then branch = out end
+            end
+          end
+          if branch == "" then return cwd end
+          return cwd .. "__" .. branch
+        end,
       },
     },
     -- Harpoon 2 defines setup with a colon (Harpoon:setup). lazy.nvim's default
@@ -81,8 +105,8 @@ return {
     -- `self` and silently drops every setting — so call it explicitly.
     config = function(_, opts) require("harpoon"):setup(opts) end,
     keys = {
-      { "<leader>H", function() require("harpoon"):list():add() end, desc = "Harpoon Add File" },
-      { "<leader>h", function() local harpoon = require("harpoon"); harpoon.ui:toggle_quick_menu(harpoon:list()) end, desc = "Harpoon Menu" },
+      { "<leader>ha", function() require("harpoon"):list():add() end, desc = "Harpoon Add File" },
+      { "<leader>hh", function() local harpoon = require("harpoon"); harpoon.ui:toggle_quick_menu(harpoon:list(), { border = "single", title = " ◈ HARPOON ", title_pos = "center" }) end, desc = "Harpoon Menu" },
       { "<leader>1", function() require("harpoon"):list():select(1) end, desc = "Harpoon File 1" },
       { "<leader>2", function() require("harpoon"):list():select(2) end, desc = "Harpoon File 2" },
       { "<leader>3", function() require("harpoon"):list():select(3) end, desc = "Harpoon File 3" },
@@ -92,12 +116,12 @@ return {
     },
   },
 
-  -- ─── Project Switcher ─────────────────────────────────────────────────────────
+  -- ─── Project Switcher (<leader>fP; <leader>fp is package-scoped find) ────────
   {
     "folke/snacks.nvim",
     keys = {
       {
-        "<leader>fp",
+        "<leader>fP",
         function()
           Snacks.picker.projects()
         end,

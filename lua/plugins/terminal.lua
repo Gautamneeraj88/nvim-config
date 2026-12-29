@@ -4,10 +4,25 @@ return {
     "folke/snacks.nvim",
     opts = {
       input = { enabled = true }, -- replaces dressing.nvim for vim.ui.input
+      styles = {
+        terminal = {
+          keys = {
+            -- One Esc leaves terminal mode (snacks' default waits for a double Esc)
+            term_normal = { "<esc>", function() vim.cmd("stopinsert") end, mode = "t", desc = "Exit terminal mode" },
+            -- <C-q> sends a literal Esc to the program running in the terminal
+            term_esc = {
+              "<c-q>",
+              function(self) vim.api.nvim_chan_send(vim.bo[self.buf].channel, "\27") end,
+              mode = "t",
+              desc = "Send Esc to terminal program",
+            },
+          },
+        },
+      },
       terminal = {
         win = {
           style    = "terminal",
-          border   = "rounded",
+          border   = "single",
           height   = 0.4,   -- 40% of screen height
           width    = 0.95,
           position = "bottom",

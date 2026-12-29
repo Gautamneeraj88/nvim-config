@@ -106,13 +106,15 @@ return {
             javascriptreact = { command = { "node" } },
             typescript = {
               command = function()
+                if vim.fn.executable("bun") == 1 then return { "bun", "repl" } end
                 if vim.fn.executable("ts-node") == 1 then return { "ts-node" } end
                 if vim.fn.executable("tsx") == 1 then return { "tsx" } end
-                return { "node" } -- fallback: paste transpiled JS manually
+                return { "node" } -- fallback: Node 22+ runs basic TS or JS
               end,
             },
             typescriptreact = {
               command = function()
+                if vim.fn.executable("bun") == 1 then return { "bun", "repl" } end
                 if vim.fn.executable("ts-node") == 1 then return { "ts-node" } end
                 if vim.fn.executable("tsx") == 1 then return { "tsx" } end
                 return { "node" }

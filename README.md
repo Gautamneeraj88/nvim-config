@@ -1,6 +1,8 @@
-# Neovim Config — Complete Reference
+# NEURAL.IDE (Neovim Config) — Complete Reference
 
-A blazing fast (~24ms startup), lightweight Neovim setup built on **LazyVim** for **TypeScript/JavaScript, Python, Go, and Web Development**. Pure TUI, zero bloat, and 100% active, conflict-free keybindings.
+A fast (~55–58ms cold start), zero-noise, sci-fi HUD Neovim `v0.13.0` setup built on **LazyVim** for **Full-Stack (TS/JS/React/Next.js, Go, Python), Systems (C/C++/Rust), Mobile (Flutter/Dart, Swift, Kotlin), and AI/Agentic Engineering**.
+
+Synced obsidian/cyan (`#0c0f14` / `#5ef1ff`) HUD chrome across **Neovim**, **Ghostty**, **WezTerm**, and **tmux**. Includes one-command `./bootstrap.sh` setup and native Remote-SSH (`:connect` / `:detach!`).
 
 This document covers every feature in detail — read it when you're stuck or want to discover something new.
 
@@ -168,29 +170,31 @@ Ctrl+r         → redo
     │   │                        (<leader>uq), which-key group labels
     │   └── autocmds.lua      ← Autocommands (live reload of external edits, inlay hints,
     │                            virt-column, filetype settings)
+    ├── dotenv.lua            ← Loads .env / .env.local into child processes (LSP/REPL/tests)
+    ├── hud.lua               ← Tactical Command Deck, code runner, watch mode, winbar,
+    │                           .env secret masking, AI context copy, jq formatter
     │
     └── plugins/
-        ├── autosave.lua      ← Auto-save on InsertLeave/BufLeave/FocusLost — pauses if the
-        │                        file was changed on disk by another program (agent-safe)
+        ├── autosave.lua      ← Auto-save on InsertLeave/TextChanged/BufLeave/FocusLost (agent-safe)
         ├── coding.lua        ← UFO folds, refactoring, autotag, neogen, tabout,
         │                        treesitter textobjects, various textobjs,
         │                        ts-error-translator, blink.cmp ghost text, mini.surround, treesj
-        ├── colorscheme.lua   ← tokyonight (default) + catppuccin, rose-pine, kanagawa, cyberdream
-        ├── editor.lua        ← Neoconf, todo-comments, diagnostics, gitsigns,
-        │                        neo-tree explorer, oil file manager, snacks dashboard
-        ├── extras.lua        ← Yanky, vim-visual-multi, nvim-bqf, persistence, marks
-        ├── git-advanced.lua  ← Diffview (+ <leader>ga review / <leader>gA accept), git-conflict,
-        │                        lazygit (snacks)
-        ├── lsp.lua           ← vtsls, gopls, basedpyright, cssls, html, bashls, conform formatters
+        ├── colorscheme.lua   ← cyberdream (default HUD) + tokyonight, catppuccin, rose-pine, kanagawa, oxocarbon
+        ├── editor.lua        ← Neoconf, todo-comments, gitsigns, neo-tree, oil, snacks HUD dashboard
+        ├── extras.lua        ← Yanky, nvim-bqf, persistence, marks (multicursor is native 0.13)
+        ├── git-advanced.lua  ← Neogit (<leader>gn), Diffview (<leader>ga/<leader>gA), git-conflict, lazygit (<leader>gg)
+        ├── lsp.lua           ← vtsls, gopls, basedpyright, clangd, cssls, html, bashls, diagnostics, conform
         ├── markdown.lua      ← Markdown preview, image paste, table mode
+        ├── mobile.lua        ← Flutter/Dart (flutter-tools.nvim, lazy on ft=dart) + sourcekit-lsp (Swift)
         ├── navigation.lua    ← Smart-splits (terminal+tmux aware), spider, harpoon v2, projects
-        ├── python.lua        ← basedpyright venv detection, ruff formatter, iron.nvim REPL
+        ├── neural-upgrades.lua ← v2 lazy plugins: kulala (v5.3.4 curl), quicker, tiny-glimmer, claudecode, overseer
+        ├── python.lua        ← basedpyright venv detection, ruff formatter, iron.nvim (Python + bun/Node REPL)
         ├── search.lua        ← fzf-lua config + hlslens search lens
         ├── terminal.lua      ← Snacks terminal (<C-\>, float, split)
         ├── ui-extras.lua     ← Colorizer (inline hex/rgb), package-info (package.json only)
-        ├── ui.lua            ← Edgy panels, fidget LSP progress, lualine, lightbulb, noice (bottom TUI)
+        ├── ui.lua            ← Edgy panels, fidget LSP progress, cyber lualine, lightbulb, noice command palette
         ├── undotree.lua      ← Visual undo timeline (<leader>uu)
-        └── visuals.lua       ← Rainbow delimiters, virt-column, illuminate (cursor word)
+        └── visuals.lua       ← Rainbow delimiters (vim blacklisted), virt-column (native LSP doc highlights)
 ```
 
 ### LazyVim extras active (`lua/config/lazy.lua`)
@@ -201,7 +205,9 @@ Ctrl+r         → redo
 |---|---|
 | `lang.typescript` | vtsls, eslint, prettier, TS/JS inlay hints |
 | `lang.python` | basedpyright, ruff |
-| `lang.go` | gopls, gofumpt |
+| `lang.go` | gopls, goimports (`golangci_lint_ls` disabled; `golangcilint` gated on `.golangci.*`) |
+| `lang.clangd` | C / C++ (`clangd` + `clangd_extensions.nvim` + `clang-format`) |
+| `lang.rust` | Rust (`rustaceanvim` + `crates.nvim`; requires `rustup` toolchain) |
 | `lang.json` | jsonls, schema validation |
 | `lang.tailwind` | Tailwind CSS class completion + sorting |
 | `lang.yaml` | yaml-language-server + schemas |
@@ -395,9 +401,11 @@ LSP gives you IDE features automatically when you open a supported file.
 | TS / JS / React / Next.js | `vtsls` | Workspace TypeScript, inlay hints, auto-imports, call completions |
 | Tailwind CSS | `tailwindcss` | Class completion, hover docs, `cn()` / `clsx()` / `cva()` / `twMerge()` |
 | Python | `basedpyright` + `ruff` | Fast type checking, inlay hints, auto-imports, ruff linting & formatting |
-| Go | `gopls` | Full Go toolchain, staticcheck, gofumpt |
-| JSON | `jsonls` | Schema validation |
-| CSS/SCSS | `cssls` / `scssls` | Vanilla & SCSS completion, validation |
+| Go | `gopls` | Full Go toolchain, staticcheck, plain gofmt style (`goimports`), no placeholders |
+| C / C++ | `clangd` | `--background-index`, `--clang-tidy`, `iwyu`, `clang-format` |
+| Rust | `rustaceanvim` | `rust-analyzer` + `crates.nvim` (install `rustup` for `cargo`/`rustc`) |
+| JSON / JSONL | `jsonls` | Schema validation (`.jsonl` / `.ndjson` mapped to `json`, `jq` via `<leader>rj`) |
+| CSS/SCSS | `cssls` | Vanilla & SCSS/Less completion, validation |
 | HTML | `html` | Tag/attribute autocompletion |
 | Bash/Shell | `bashls` | Shell script diagnostics + shellcheck |
 | YAML | `yaml-language-server` | Schemas, validation |
@@ -423,12 +431,62 @@ the popup with the mouse in a terminal — it can leak escape codes into the buf
 The **signature popup** (parameter list + types) appears automatically as you type a
 function call, e.g. `Field(` — handled by noice, so it's a single bordered window.
 
+### Tactical Command Deck & AI Workflows
+
+```
+<leader>rr   → Run project/file in floating HUD (Go, Python w/ venv, TS/JS/bun, C/C++, Rust, sh, lua)
+<leader>rf   → Run current file explicitly in floating HUD
+<leader>rb   → Build / syntax check (go vet+build, ruff check, tsc --noEmit, c++20/c17, cargo check)
+<leader>rw   → Toggle Watch Auto-Run on save in docked bottom HUD split
+<leader>rj   → Pretty-format JSON buffer / selection via jq
+<leader>rH   → Open scratch.http with FastAPI + Ollama template (kulala v5.3.4)
+<leader>rt   → Toggle Overseer async task deck
+<leader>rT   → Run Overseer task
+<leader>rs   → System Command Deck telemetry modal (instant async Docker + Ollama + venv + .env)
+<leader>rm   → Mission Menu quick command launcher (includes native multicursor cheat sheet)
+<leader>ro   → Toggle live tactical winbar (path ▸ symbol │ E/W)
+<leader>bb   → Buffers (MRU via fzf-lua) · <leader>bd delete · <leader>bo close others
+<leader>ha   → Pin file to Harpoon v2 · <leader>hh menu (single border) · <leader>1–4 jump
+<leader>fp   → Find files in current monorepo package · <leader>sp grep in package · <leader>fP projects
+<leader>fC   → Set buffer-local cwd (`:bcd`) to nearest package root (does not affect other splits)
+<leader>gp   → GitHub PR status float (`gh pr status`, single border)
+<leader>gn   → Neogit Magit-style staging / rebase / stacked PR UI
+<leader>rS   → Remote / Server List (`FzfLua serverlist`, also `<leader>fS`; `:connect ssh://<host>`)
+<leader>rD   → Detach UI while keeping remote Neovim server alive (`:detach!`)
+<leader>Fc   → Flutter Commands · <leader>Fr Run · <leader>Fl Reload · <leader>FR Restart
+<leader>Fd   → Flutter Devices (attached only) · <leader>Fe Emulators · <leader>Fo Outline · <leader>Ft Logs · <leader>Fp Preview
+<leader>fS   → Neovim Servers (`FzfLua serverlist`, pair with `:connect` / `:detach!` for SSH/Pi 5)
+<leader>Rs   → Send HTTP/LLM request (kulala.nvim, http/rest buffers)
+<leader>Ra   → Run all requests in .http file (kulala.nvim, http/rest buffers)
+<leader>Rt   → Toggle response body/headers (kulala.nvim, http/rest buffers)
+<leader>ac   → Toggle Claude Code bridge terminal (snacks provider, right split)
+<leader>as   → Send visual selection to Claude Code (visual mode)
+<leader>aa   → Accept Claude Code diff
+<leader>ad   → Deny Claude Code diff
+<leader>Td   → Open lazydocker floating HUD (single border; kept off <leader>td for neotest)
+<leader>Tm   → Open mongosh floating HUD (single border)
+<leader>yc   → Copy buffer / selection as fenced Markdown AI context block (path:start-end)
+<leader>yd   → Copy buffer diagnostics formatted for AI debugging
+<leader>uh   → Toggle LSP inlay hints for current buffer
+<leader>uE   → Toggle visual .env secret value masking (never modifies disk)
+<leader>uq   → Toggle Quiet Mode (inlay hints, blame, ghost text, diagnostic virtual text)
+```
+
+> **99 plugins total** (v4.1 added lazy-loaded `flutter-tools.nvim` for Dart/Flutter + Xcode's `sourcekit-lsp` for Swift, `dart`/`kotlin`/`swift`/`groovy` Treesitter parsers, and mobile root/ignore rules — zero non-mobile startup cost).
+
+### Stability Freeze & Friction Log (v4.3–v4.5)
+- **Neovim 0.13 polish:** `scrolloffpad = 1` (native end-of-file centering), `shortmess+=u` (silent undo/redo echo), `messagesopt = "wait:1500,history:500,progress:c"`, `wrap = false` for code (prose/Markdown/gitcommit keep `wrap = true` + `linebreak = true`).
+- **Remote visibility & latency guard:** When `SSH_CONNECTION` (or `NVIM_REMOTE_LABEL`) is set, `lualine` shows `◈ REMOTE:<host>` in `#ff5ef1` and `nvim-lint` skips external linters (`vim.g.neural_skip_external_lint = true`), relying on active LSP diagnostics.
+- **One-command bootstrap:** Run `./bootstrap.sh` on any fresh Mac or Linux/Pi 5 host to check `nvim`/`git`/`rg`/`fd`/`jq` and restore pinned plugins from `lazy-lock.json`.
+- **2–3 week freeze rule:** Avoid adding plugins or speculative tweaks. Log real friction below during daily Go, Python, Next.js, and C++ work and only fix recurring items:
+  - *(none logged yet)*
+
 ### Code actions
 
 ```
 <leader>ca   → code actions: add import, fix lint, extract function, implement interface…
 <leader>cr   → rename symbol everywhere in project (with live preview)
-<leader>cf   → format file (uses conform: prettier/ruff/gofumpt/stylua)
+<leader>cf   → format file (uses conform: prettier/ruff/goimports/stylua)
 <leader>cg   → generate doc comment (neogen — see Doc Comments section)
 ```
 
@@ -700,8 +758,8 @@ When a file has unresolved conflicts, the statusline shows `⚡N` (e.g. `⚡3` =
 Keep your 4 most important files pinned and jump between them instantly without searching or browsing a file tree.
 
 ```
-<leader>H    → add current file to Harpoon
-<leader>h    → open Harpoon quick menu (reorder, edit, delete files)
+<leader>ha   → add current file to Harpoon (scoped per `<cwd>__<branch>`)
+<leader>hh   → open Harpoon quick menu (`single` border — reorder, edit, delete files)
 <leader>1    → jump to file 1
 <leader>2    → jump to file 2
 <leader>3    → jump to file 3
@@ -935,70 +993,26 @@ Saves your entire workspace state — open files, splits, cursor positions.
 
 ---
 
-## Multi-cursor
+## Multi-cursor (Neovim 0.13 Native)
 
-Works exactly like VS Code's `Ctrl+D` (multi-cursor editing). Uses the **vim-visual-multi** plugin.
+Uses Neovim 0.13's built-in semantic multicursor (`:help multicursor`) with neon magenta `MCursor` highlights (`#ff5ef1`) — `vim-visual-multi` was removed to eliminate keymap conflicts and legacy Vimscript.
 
-### Key notation
-
-Neovim keybindings use shorthand. Read them like this:
+### Commands & Motions
 
 ```
-<C-n>        → Ctrl + n         (hold the Ctrl key, press n)
-<M-p>        → Alt + p          (hold the Alt/Option key, press p)
-<C-Up>       → Ctrl + Up arrow
-<leader>     → Space bar        (Neovim's leader key)
-\            → backslash key    (vim-visual-multi's leader key — no modifier)
+Q            → toggle a multicursor at the current cursor position (1Q add, 2Q remove)
+zq{motion}   → place multicursors across a motion / textobject (e.g. zq]` on marks)
+]C / [C      → jump to next / previous multicursor
+u            → atomic undo (reverts edits across all cursors at once)
+Ctrl+C       → abort multicursor cascade
 ```
 
-### Select occurrences
-
-Place the cursor on the word, then:
+### Example — edit all quickfix or search matches
 
 ```
-<C-n>        → select the word under the cursor
-             → press again to add the NEXT occurrence
-             → keep pressing to add more
-\A           → select ALL occurrences of the word at once
-<C-x>        → skip the current occurrence, jump to the next
-<C-q>        → remove the last added cursor
+:g/pattern/normal! nQ     → place a cursor on every matching pattern
+:cdo normal! Q            → place a cursor on every quickfix item
 ```
-
-> `\A` is **backslash then capital A** — `\` is the vim-visual-multi leader, `A` = "all".
-
-### Add cursors vertically
-
-```
-<C-Down>     → add a cursor on the line below
-<C-Up>       → add a cursor on the line above
-```
-
-### Once cursors are active
-
-Just **start typing** — the new text replaces every selected occurrence at the same time.
-All normal Neovim editing applies to all cursors simultaneously:
-
-```
-<type>       → replace all selected occurrences (VS Code-style)
-i / a        → insert / append at all cursors
-c            → change at all cursors
-d            → delete at all cursors
-I / A        → insert at start/end of all selected lines
-Esc          → exit multi-cursor mode
-```
-
-### Example — rename a variable
-
-```
-1. Put the cursor on `userData`
-2. \A                    → select ALL occurrences at once
-3. Type `userInfo`       → every occurrence is replaced live
-4. Esc                   → done
-```
-
-Or step by step: `<C-n>` on the word → keep pressing `<C-n>` to add each next occurrence → type the replacement → `<Esc>`.
-
-> **Note:** `<C-n>` is reserved for multi-cursor. Yanky uses `<M-p>`/`<M-n>` (Alt) to avoid conflict.
 
 ---
 
@@ -1413,15 +1427,15 @@ getUserById    → cursor on "User" → ciw → type "Member" → getMemberById
 
 ## Buffers & Windows
 
+`bufferline.nvim` is disabled in favor of a zero-clutter 3-key buffer model + **Harpoon v2** (branch-scoped `<cwd>__<branch>`) + the live tactical winbar (`◈ path ▸ symbol │ E/W`). Persistent utility splits (`OverseerList`, `iron`, `qf`, `trouble`, `flutterToolsOutline`, `flutterToolsLog`) are pinned with `winpinned` so `:only` only closes code windows.
+
 ### Buffers (open files)
 
 ```
-Tab          → next open buffer
-Shift+Tab    → previous open buffer
-H / L        → previous / next buffer
-<leader>bd   → close current buffer
-<leader>bo   → close all OTHER buffers (keep only current)
-<leader>fb   → switch buffers with fzf
+<leader>bb   → fuzzy jump across open buffers (fzf-lua, sorted by MRU)
+<leader>bd   → close current buffer (keeps split layout via Snacks.bufdelete)
+<leader>bo   → close all OTHER buffers
+<leader>fC   → set buffer-local cwd (:bcd) to nearest package root
 ```
 
 ### Creating splits
@@ -1872,16 +1886,20 @@ Create `.neoconf.json` at the project root (see [Neoconf section](#neoconf--per-
 | Key | Action |
 |-----|--------|
 | `<leader>ff` | Find files |
+| `<leader>fp` | Find files in current monorepo package (`package.json` / `go.mod` / `Cargo.toml` / `pyproject.toml` / `pubspec.yaml` / `build.gradle.kts` / `Package.swift`) |
+| `<leader>fP` | Project switcher |
+| `<leader>fC` | Set buffer-local cwd (`:bcd`) to nearest package root |
+| `<leader>fS` / `<leader>rS` | Neovim server list (`FzfLua serverlist` for `:connect`) |
 | `<leader>fr` | Recent files |
-| `<leader>fb` | Switch buffers |
-| `<leader>/` | Live grep (search in files) |
+| `<leader>bb` | Switch buffers (MRU) |
+| `<leader>/` | Live grep (search in project) |
+| `<leader>sp` | Live grep in current monorepo package |
 | `<leader>fw` | Search word under cursor |
 | `<leader>fs` | Search visual selection |
 | `<leader>ft` | Search TODOs |
 | `<leader>ss` | Symbols in file |
 | `<leader>sS` | Symbols in project |
 | `<leader>sk` | Search keymaps |
-| `<leader>fp` | Project switcher |
 | `<leader>fy` | Yank history |
 | `<leader>uT` | Switch theme |
 
@@ -1924,12 +1942,12 @@ Create `.neoconf.json` at the project root (see [Neoconf section](#neoconf--per-
 | `<leader>Rr` | Pick refactor from menu |
 | `<leader>as` | Swap argument right |
 | `<leader>aS` | Swap argument left |
-### Harpoon (Fast file switching)
+### Harpoon v2 (Branch-scoped `<cwd>__<branch>`)
 
 | Key | Action |
 |-----|--------|
-| `<leader>H` | Add current file to Harpoon |
-| `<leader>h` | Open Harpoon quick menu |
+| `<leader>ha` | Add current file to Harpoon |
+| `<leader>hh` | Open Harpoon quick menu (`single` border) |
 | `<leader>1` | Jump to Harpoon file 1 |
 | `<leader>2` | Jump to Harpoon file 2 |
 | `<leader>3` | Jump to Harpoon file 3 |
@@ -1937,10 +1955,12 @@ Create `.neoconf.json` at the project root (see [Neoconf section](#neoconf--per-
 | `[h` | Previous Harpoon file |
 | `]h` | Next Harpoon file |
 
-### Git
+### Git & PRs
 
 | Key | Action |
 |-----|--------|
+| `<leader>gn` | Open Neogit (Magit-style staging, rebase, stacked PRs) |
+| `<leader>gp` | GitHub PR status float (`gh pr status`, `single` border) |
 | `<leader>gg` | Open Lazygit (root dir) |
 | `<leader>gG` | Open Lazygit (cwd) |
 | `<leader>gb` | Git Blame Line |
@@ -1971,6 +1991,8 @@ Create `.neoconf.json` at the project root (see [Neoconf section](#neoconf--per-
 | `<leader>Tf` | Terminal float |
 | `<leader>Th` | Terminal horizontal |
 | `<leader>Tv` | Terminal vertical |
+| `<leader>Td` | Lazydocker floating HUD |
+| `<leader>Tm` | Mongosh floating HUD |
 | `<leader>po` | Python: open REPL |
 | `<leader>pr` | Python: restart REPL |
 | `<leader>ph` | Python: hide REPL |
@@ -1990,8 +2012,7 @@ Create `.neoconf.json` at the project root (see [Neoconf section](#neoconf--per-
 
 | Key | Action |
 |-----|--------|
-| `<Tab> / <S-Tab>` | Next/prev buffer |
-| `H / L` | Prev/next buffer |
+| `<leader>bb` | Buffers (MRU via `FzfLua buffers`) |
 | `<leader>bd` | Close current buffer |
 | `<leader>bo` | Close other buffers |
 | `<leader>e` | Toggle file explorer (root dir) |
@@ -2017,9 +2038,12 @@ Create `.neoconf.json` at the project root (see [Neoconf section](#neoconf--per-
 | `p` (visual) | Paste over selection (no clipboard loss) |
 | `<M-p> / <M-n>` | Cycle yank history |
 | `<leader>fy` | Browse yank history |
-| `<C-n>` | Multi-cursor: select next |
-| `<C-Down/Up>` | Multi-cursor: cursor below/above |
+| `Q` | Native 0.13 multicursor: toggle cursor |
+| `zq{motion}` | Native 0.13 multicursor: place cursors |
+| `]C / [C` | Native 0.13 multicursor: next/prev cursor |
 | `<leader>yp` | Copy `path:line` (visual: `path:start-end`) |
+| `<leader>yc` | Copy buffer/selection as fenced Markdown AI context |
+| `<leader>yd` | Copy buffer diagnostics for AI |
 
 ### UI Toggles
 
@@ -2028,12 +2052,12 @@ Create `.neoconf.json` at the project root (see [Neoconf section](#neoconf--per-
 | `<leader>uz` | Toggle Zen Mode |
 | `<leader>uZ` / `<leader>wm` | Toggle Zoom (maximize split) |
 | `<leader>uD` | Toggle Dimming |
-| `<leader>uR` | Toggle Illuminate (word highlights) |
-| `<leader>uh` | Toggle inlay hints |
-| `<leader>uq` | Quiet mode (blame + inlay hints + ghost text) |
+| `<leader>uh` | Toggle inlay hints (current buffer) |
+| `<leader>uq` | Quiet mode (blame + inlay hints + ghost text + diagnostic virtual text) |
+| `<leader>uE` | Toggle visual `.env` secret masking |
 | `<leader>uw` | Toggle word wrap |
 | `<leader>uu` | Toggle Undo Tree |
-| `<leader>uC` | Switch colorscheme (with live preview) |
+| `<leader>uT` | Switch colorscheme (with live preview) |
 | `zp` | Peek fold |
 | `zR / zM` | Open/close all folds |
 
@@ -2044,9 +2068,15 @@ Create `.neoconf.json` at the project root (see [Neoconf section](#neoconf--per-
 | `<leader>qs` | Restore session |
 | `<leader>ql` | Restore last session |
 | `<leader>qd` | Stop saving session |
-| `<leader>fp` | Projects picker |
+| `<leader>fP` | Projects picker |
 | `<leader>sr` | Project search & replace (grug-far) |
-| `<leader>cL` | Restart LSP |
+| `<leader>cL` | Unsaved-safe LSP restart (`vim.lsp.enable`) |
+| `<leader>ac` | Claude Code: toggle bridge |
+| `<leader>as` | Claude Code: send selection (visual) |
+| `<leader>aa / <leader>ad` | Claude Code: accept / deny diff |
+| `<leader>Rs / <leader>Ra / <leader>Rt` | Kulala (`http`/`rest`): send / run all / toggle view |
+| `<leader>Fc / <leader>Fr / <leader>Fl / <leader>FR` | Flutter: commands / run / hot reload / hot restart |
+| `<leader>Fd / <leader>Fe / <leader>Fo / <leader>Ft / <leader>Fp` | Flutter: devices / emulators / outline / logs / preview |
 | `<leader>Pp` | Toggle package versions (`package.json`) |
 | `<leader>Pu` | Update package (`package.json`) |
 | `<leader>Pd` | Delete package (`package.json`) |
@@ -2078,4 +2108,16 @@ Create `.neoconf.json` at the project root (see [Neoconf section](#neoconf--per-
 | Command | Action |
 |---------|--------|
 | `:Format` | Format current buffer via Conform |
-| `:ReloadConfig` | Reload all config + plugin modules (run `:Lazy sync` after) |
+| `:FormatJson` | Pretty-format JSON / JSONL via `jq` |
+| `:SysInfo` | Open async System Command Deck HUD |
+| `:RunCode` / `:RunFile` | Run project / current file in floating HUD |
+| `:BuildCheck` | Run quick typecheck / build check |
+| `:WatchRun` | Toggle auto-rerun on save in bottom split |
+| `:MissionMenu` | Open tactical command launcher |
+| `:HudWinbar` | Toggle live tactical winbar |
+| `:HttpScratch` | Open `scratch.http` (FastAPI + Ollama template) |
+| `:EnvMask` | Toggle `.env` secret masking |
+| `:DotenvReload` | Reload project `.env` / `.env.local` files |
+| `:connect ssh://<host>` / `:detach!` | Native 0.13 Remote-SSH session attach / detach |
+| `:ReloadConfig` | Reload config modules (use `:restart` for full clean reload) |
+| `./bootstrap.sh` | Check CLI deps and restore pinned plugins from `lazy-lock.json` |

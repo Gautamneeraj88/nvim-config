@@ -1,5 +1,6 @@
 -- Auto-save: saves automatically so you never lose work
--- Saves when you: leave insert mode, switch buffers, or lose focus
+-- Saves when you: leave insert mode, edit in normal mode (dd, p, u…), switch
+-- buffers, lose focus, or quit
 --
 -- Agent-safe: if another program (Claude Code, a formatter, git checkout) wrote
 -- the file after this buffer last read/wrote it, autosave pauses for that buffer
@@ -30,11 +31,11 @@ vim.api.nvim_create_autocmd({ "BufReadPost", "BufWritePost", "FileChangedShellPo
 return {
   {
     "okuuva/auto-save.nvim",
-    event = { "InsertLeave", "BufLeave", "FocusLost" },
+    event = { "InsertLeave", "TextChanged", "BufLeave", "FocusLost" },
     opts = {
       trigger_events = {
-        immediate_save = { "BufLeave", "FocusLost" }, -- save instantly when leaving
-        defer_save     = { "InsertLeave" },            -- save after short delay
+        immediate_save = { "BufLeave", "FocusLost", "QuitPre", "VimSuspend" }, -- save instantly when leaving
+        defer_save     = { "InsertLeave", "TextChanged" }, -- save after short delay (TextChanged = normal-mode edits)
         cancel_deferred_save = { "InsertEnter" }, -- cancel if you start typing again
       },
       lockmarks = true, -- preserve marks when autosave fires

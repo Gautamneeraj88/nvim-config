@@ -16,6 +16,18 @@ return {
     end,
   },
 
+  -- Keep markdown formatting to prettier only (matches disabling markdownlint above)
+  {
+    "stevearc/conform.nvim",
+    optional = true,
+    opts = {
+      formatters_by_ft = {
+        markdown = { "prettier" },
+        ["markdown.mdx"] = { "prettier" },
+      },
+    },
+  },
+
   -- Browser preview — opens a live-reloading tab in your browser
   -- Install once with :MarkdownPreviewInstall after :Lazy sync
   {

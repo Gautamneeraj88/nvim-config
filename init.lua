@@ -20,9 +20,15 @@ do
   local _orig_abspath = vim.fs.abspath
   vim.fs.abspath = function(path)
     local ok, result = pcall(_orig_abspath, path)
-    if ok then return result end
-    if type(path) ~= "string" then return "" end
-    if path:sub(1, 1) == "/" then return path end
+    if ok then
+      return result
+    end
+    if type(path) ~= "string" then
+      return ""
+    end
+    if path:sub(1, 1) == "/" then
+      return path
+    end
     return (os.getenv("HOME") or "/") .. "/" .. path
   end
 
@@ -30,7 +36,9 @@ do
   local _orig_find = vim.fs.find
   vim.fs.find = function(names, opts)
     local ok, result = pcall(_orig_find, names, opts)
-    if ok then return result end
+    if ok then
+      return result
+    end
     return {}
   end
 end

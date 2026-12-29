@@ -55,7 +55,7 @@ return {
         width = 0.85,
         row = 0.35,
         col = 0.50,
-        border = "rounded",
+        border = "single",
         preview = {
           border = "border",
           wrap = "nowrap",
@@ -96,6 +96,12 @@ return {
         -- buffers open that leaves exactly one reachable entry and the arrows
         -- look broken. Unfreeze it; MRU ordering is kept.
         fzf_opts = { ["--header-lines"] = false },
+      },
+      files = {
+        fd_opts = [[--color=never --type f --hidden --follow --exclude .git --exclude node_modules --exclude .next --exclude dist --exclude build --exclude .turbo --exclude vendor --exclude __pycache__ --exclude .venv --exclude target --exclude .dart_tool --exclude .fvm --exclude android/.gradle --exclude ios/Pods --exclude DerivedData]],
+      },
+      grep = {
+        rg_opts = [[--column --line-number --no-heading --color=always --smart-case --max-columns=4096 -g '!.git' -g '!node_modules' -g '!.next' -g '!dist' -g '!build' -g '!.turbo' -g '!vendor' -g '!__pycache__' -g '!.venv' -g '!target' -g '!.dart_tool' -g '!.fvm' -g '!android/.gradle' -g '!ios/Pods' -g '!DerivedData' -e]],
       },
     },
     keys = {

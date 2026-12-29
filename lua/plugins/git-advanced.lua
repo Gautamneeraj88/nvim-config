@@ -1,4 +1,30 @@
 return {
+  -- ─── Neogit — Magit-style Git interface (staging, rebase, stacked PRs) ─────
+  -- Role split: gitsigns (inline hunks) · neogit (staging/rebase) · diffview (side-by-side)
+  --             snacks.lazygit (<leader>gg) remains available as an optional fallback.
+  {
+    "NeogitOrg/neogit",
+    dependencies = {
+      "nvim-lua/plenary.nvim",
+      "sindrets/diffview.nvim",
+      "ibhagwan/fzf-lua",
+    },
+    cmd = "Neogit",
+    opts = {
+      graph_style = "unicode",
+      integrations = {
+        diffview = true,
+        fzf_lua = true,
+      },
+      popup = {
+        kind = "floating",
+      },
+    },
+    keys = {
+      { "<leader>gn", "<cmd>Neogit<cr>", desc = "Neogit (staging/rebase)" },
+    },
+  },
+
   -- ─── Diffview — side-by-side diffs, file history, merge conflicts ────────────
   {
     "sindrets/diffview.nvim",
