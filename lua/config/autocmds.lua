@@ -175,3 +175,11 @@ vim.api.nvim_create_autocmd("FileType", {
   pattern = "go",
   callback = function(ev) vim.bo[ev.buf].keywordprg = ":lua vim.lsp.buf.hover()" end,
 })
+
+-- Prevent E325 swapfile errors from crashing Lua file-open calls (e.g. neo-tree open_buf_by_cmd)
+vim.api.nvim_create_autocmd("SwapExists", {
+  group = vim.api.nvim_create_augroup("neural_swap_exists", { clear = true }),
+  callback = function()
+    vim.v.swapchoice = "e"
+  end,
+})

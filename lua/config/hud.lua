@@ -841,7 +841,6 @@ function M.menu()
     { label = "◈ Format JSON (jq)        (<leader>rj)", run = function() M.format_json(false) end },
     { label = "◈ HTTP / LLM Scratch Deck (<leader>rH)", run = M.open_http_scratch },
     { label = "◈ Overseer Task Deck      (<leader>rt)", run = function() vim.cmd("OverseerToggle") end },
-    { label = "◈ Claude Code Bridge      (<leader>ac)", run = function() vim.cmd("ClaudeCode") end },
     { label = "◈ Lazydocker HUD          (<leader>Td)", run = function() Snacks.terminal("lazydocker", { win = { position = "float", border = "single", width = 0.9, height = 0.85 } }) end },
     { label = "◈ Mongosh HUD             (<leader>Tm)", run = function() Snacks.terminal("mongosh", { win = { position = "float", border = "single", width = 0.88, height = 0.8 } }) end },
     { label = "◈ System Command Deck     (<leader>rs)", run = M.sysinfo },

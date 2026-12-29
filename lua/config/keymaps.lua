@@ -244,7 +244,7 @@ vim.schedule(function()
     { "<leader>r",  group = "Run / HUD" },
     { "<leader>h",  group = "Harpoon" },
     { "<leader>F",  group = "Flutter" },
-    { "<leader>a",  group = "AI / Argument" },
+    { "<leader>a",  group = "Argument" },
     { "<leader>gd", group = "Diff" },
     { "<leader>y",  group = "Copy reference" },
   })

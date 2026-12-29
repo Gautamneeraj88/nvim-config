@@ -93,8 +93,18 @@ return {
     end,
   },
 
-  -- ─── Disable bufferline (winbar + Harpoon v2 + <leader>bb replace tabs) ───
-  { "akinsho/bufferline.nvim", enabled = false },
+  -- ─── Bufferline (top bar showing all open buffers/tabs) ──────────────────
+  {
+    "akinsho/bufferline.nvim",
+    enabled = true,
+    opts = {
+      options = {
+        show_buffer_close_icons = false,
+        show_close_icon = false,
+        always_show_bufferline = true,
+      },
+    },
+  },
 
   -- ─── Statusline ───────────────────────────────────────────────────────────
   {

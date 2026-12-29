@@ -7,6 +7,10 @@ local opt = vim.opt
 vim.g.loaded_netrw = 1
 vim.g.loaded_netrwPlugin = 1
 
+-- Prefer repo (.git) root over nested LSP roots (e.g. go.mod / package.json)
+-- so <leader>ff and <leader>/ search the full workspace while <leader>fp/<leader>sp stay package-scoped
+vim.g.root_spec = { { ".git", "lua" }, "lsp", "cwd" }
+
 opt.scrolloff    = 8       -- keep 8 lines visible above/below cursor
 if vim.fn.exists("+scrolloffpad") == 1 then
   opt.scrolloffpad = 1     -- keep cursor centered even at end of file (Neovim 0.13)
@@ -21,6 +25,7 @@ vim.lsp.log.set_level(vim.log.levels.OFF)
 
 -- UX & Formatting
 opt.confirm      = true    -- ask "Save / Discard / Cancel?" on :q with unsaved changes
+opt.swapfile     = false   -- rely on persistent undofile + git; avoids neo-tree E325 swap crashes
 opt.undofile     = true    -- persistent undo across restarts / :restart
 opt.undolevels   = 10000
 opt.wrap         = false   -- keep code unwrapped; prose/markdown enable wrap in autocmds.lua

@@ -125,32 +125,6 @@ return {
     },
   },
 
-  -- ─── 4. Claude Code — Two-way IDE-to-Agent bridge ──────────────────────────
-  -- Native selection sending (visual <leader>as), diff accept/deny, and
-  -- toggleable Claude Code terminal backed by snacks.nvim.
-  -- Visual <leader>as avoids colliding with normal-mode <leader>as (Swap arg right).
-  {
-    "coder/claudecode.nvim",
-    dependencies = { "folke/snacks.nvim" },
-    cmd = { "ClaudeCode", "ClaudeCodeFocus", "ClaudeCodeSend", "ClaudeCodeAdd", "ClaudeCodeDiffAccept", "ClaudeCodeDiffDeny" },
-    opts = {
-      terminal = {
-        provider = "snacks",
-        split_side = "right",
-        split_width_percentage = 0.36,
-        snacks_win_opts = {
-          border = "single",
-        },
-      },
-    },
-    keys = {
-      { "<leader>ac", "<cmd>ClaudeCode<cr>",           desc = "Claude Code: Toggle bridge" },
-      { "<leader>as", "<cmd>ClaudeCodeSend<cr>",       mode = "v", desc = "Claude Code: Send selection" },
-      { "<leader>aa", "<cmd>ClaudeCodeDiffAccept<cr>", desc = "Claude Code: Accept diff" },
-      { "<leader>ad", "<cmd>ClaudeCodeDiffDeny<cr>",   desc = "Claude Code: Deny diff" },
-    },
-  },
-
   -- ─── 5. Overseer — Async background task runner ────────────────────────────
   -- Run docker compose, uvicorn --reload, cargo check, etc. without blocking Neovim.
   {
